@@ -12,8 +12,10 @@ module), sense motion, drive its servos, and recharge without disassembly.
   custom firmware), and personality logic.
 - **Hearing**: I2S MEMS microphone suitable for wakeword work.
 - **Voice**: I2S class-D amp + small speaker for droid noises.
-- **Sight**: connector for a Seeed Grove Vision AI V2 module (person/cat detection
-  runs on the camera's own NPU; results come back over I2C).
+- **Sight** (committed for v1): Seeed Grove Vision AI V2 module on the Grove I2C
+  port (person/cat detection runs on the camera's own NPU; results come back over
+  I2C). The camera looks out through an aperture in the dome eye — already test
+  printed with a negative volume in the Fusion model.
 - **Spatial sense** (optional): connector for a UART mmWave presence sensor
   (LD2410-class or Seeed Grove mmWave).
 - **Motion**: 6 servo outputs (2 continuous-rotation drive servos + dome + spares).
@@ -22,9 +24,10 @@ module), sense motion, drive its servos, and recharge without disassembly.
 - **Power**: 1S LiPo, USB-C charging, plus an aux 5 V input so an off-the-shelf Qi
   receiver coil can be glued into the shell for wireless charging.
 
-Non-goals for v1: on-board camera (the board lives inside the shell and can't see),
-Qi coil electronics on the PCB (use a ready-made 5 V receiver module), motor
-H-bridges (Baddeley minis use hobby servos, not bare DC motors).
+Non-goals for v1: camera soldered onto this PCB (the Vision AI V2 stays a separate
+module so the camera can sit at the eye independent of board placement), Qi coil
+electronics on the PCB (use a ready-made 5 V receiver module), motor H-bridges
+(Baddeley minis use hobby servos, not bare DC motors).
 
 ## System architecture
 
@@ -69,7 +72,7 @@ flowchart LR
 | Mic | TDK ICS-43434 | 24-bit I2S output, works directly with ESP-SR; in the atopile `microphones` package. |
 | Amp | MAX98357A (LCSC C910544) | The classic I2S class-D amp; no MCLK needed, runs on the 5 V rail (~3 W into 4 Ω). Local part (not in registry). |
 | IMU | LSM6DS3TR-C | Cheap 6-axis accel+gyro, interrupt-driven wake on motion/pickup/shake. First-party package. |
-| Vision | Grove Vision AI V2 (external) | Himax WiseEye2 NPU runs person/cat detection on-module; ESP32 just polls results over I2C (SSCMA protocol, addr 0x62). Plugs into the Grove I2C port. |
+| Vision | Grove Vision AI V2 (in v1, mounted at the dome eye) | Himax WiseEye2 NPU runs person/cat detection on-module; ESP32 just polls results over I2C (SSCMA protocol, addr 0x62). Plugs into the Grove I2C port; its OV5647 camera is on a CSI ribbon, so the little camera puck sits behind the printed eye aperture while the module body mounts wherever convenient. |
 | mmWave | LD2410-class (external) | UART presence sensing through the Grove UART port. Optional. |
 | LEDs | SK6805-EC20 ×2 on board + JST-PH 3-pin string connector | WS2812-protocol; data level-shifted to 5 V through a 74LVC1T45. |
 | USB | USB-C 16-pin (first-party package) | Charging input + native USB (programming, logs, improv-wifi). Has CC resistors, ESD protection, 500 mA fuse. |
@@ -128,6 +131,25 @@ I2C bus (0x36 gauge, 0x6A IMU, 0x62 Vision AI V2, Qwiic + Grove external): one b
 | Qwiic | JST-SH 4p | standard Qwiic |
 | Debug UART | 2.54 mm 1×3 | 1=GND, 2=TX0, 3=RX0 |
 
+## Dome integration (physical plan)
+
+Measured against the BB-R2 Fusion model (dome ≈ 131 mm hemisphere, z 91–192;
+dome-drive servo gear tops out at z ≈ 114; rotation ring at the perimeter):
+
+- **Board location**: horizontal on standoffs above the servo gear, z ≈ 125–145,
+  where there's 120+ mm of clear diameter — target outline ~70×60 mm.
+- **Wire pass-through**: four leads cross the neck from the body (battery,
+  2 drive servos, Qi coil). Dome rotation is servo-limited (~±90°, not
+  continuous), so a service loop through the ring center works — no slip ring.
+  Keep the board's center region clear (offset placement or cutout); size the
+  loop for full sweep +20%, anchor both ends, silicone wire.
+- **Camera**: Vision AI V2 camera puck behind the eye aperture (test print done);
+  module body near the board, short HY2.0-4P cable to the Grove I2C port.
+- **Mic/speaker/LEDs**: mic under a dome grille opening, speaker firing through
+  dome vents, on-board SK6805s behind the PSI/logic-display holes; LED string
+  connector feeds any body lights down the same service loop.
+- **USB-C**: orient so lifting the dome exposes the connector for flashing.
+
 ## Firmware notes (later phase)
 
 - ESP-IDF + ESP-SR: WakeNet9 wakeword ("hey artoo…" via custom training or an
@@ -141,9 +163,9 @@ I2C bus (0x36 gauge, 0x6A IMU, 0x62 Vision AI V2, Qwiic + Grove external): one b
 
 ## Open questions / assumptions
 
-1. **Board outline + mounting**: needs measuring against the BB-R2 body cavity in
-   Fusion (target is roughly 50×70 mm; final outline TBD at layout time). M3
-   mounting holes for now.
+1. **Board outline + mounting**: dome placement is decided (see Dome integration);
+   exact outline and standoff positions still need measuring against the dome
+   inner wall at the chosen height. M3 mounting holes for now.
 2. **Servo count**: BB-R2 uses 2 drive + 1 dome; 6 headers gives room for arms/
    periscope gimmicks on other droids (BD-1, Chopper are servo-hungrier).
 3. **Layer count**: start layout as 4-layer (cheap at JLC, much easier RF/switcher

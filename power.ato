@@ -1,0 +1,126 @@
+#pragma experiment("BRIDGE_CONNECT")
+#pragma experiment("FOR_LOOP")
+
+import ElectricPower
+import ElectricLogic
+import I2C
+import Resistor
+
+from "atopile/ti-bq25185/ti-bq25185.ato" import TI_BQ25185
+from "atopile/maxim-max17048/maxim-max17048.ato" import Maxim_MAX17048
+from "atopile/ti-tps63020/ti-tps63020.ato" import TPS63020_driver
+from "parts/JST_S2B_PH_K_S_LF__SN/JST_S2B_PH_K_S_LF__SN.ato" import JST_S2B_PH_K_S_LF__SN_package
+from "parts/JST_B2B_PH_K_S_LF__SN/JST_B2B_PH_K_S_LF__SN.ato" import JST_B2B_PH_K_S_LF__SN_package
+from "parts/Hottech_1N5819WS/Hottech_1N5819WS.ato" import Hottech_1N5819WS_package
+from "parts/HONOR_RVT1V101M0607/HONOR_RVT1V101M0607.ato" import HONOR_RVT1V101M0607_package
+
+
+module PowerSystem:
+    """
+    1S LiPo power system for the droid.
+
+    USB-C VBUS and an aux 5V input (Qi receiver module) are diode-OR'd into a
+    BQ25185 charger with power path. VSYS feeds two TPS63020 buck-boosts:
+    a 3V3 logic rail and a 5V servo/audio/LED rail. A MAX17048 fuel gauge
+    watches the cell.
+    """
+
+    # --- External interfaces ---
+    power_usb = new ElectricPower
+    """5V from the USB-C connector (fused VBUS)"""
+
+    power_batt = new ElectricPower
+    """Battery terminals (also on the JST battery connector)"""
+
+    power_vsys = new ElectricPower
+    """Charger system output: battery or input, whichever is available"""
+
+    power_3v3 = new ElectricPower
+    """3.3V logic rail: MCU, mic, IMU, camera, Qwiic/Grove"""
+
+    power_5v = new ElectricPower
+    """5V rail: servos, audio amp, LEDs, mmWave"""
+
+    i2c = new I2C
+    """Fuel gauge I2C (0x36)"""
+
+    charge_stat1 = new ElectricLogic
+    """Charger STAT1 (open-drain, pulled to 3V3)"""
+
+    charge_stat2 = new ElectricLogic
+    """Charger STAT2 (open-drain, pulled to 3V3)"""
+
+    gauge_alert = new ElectricLogic
+    """Fuel gauge /ALERT (referenced to 3V3)"""
+
+    # --- Rail specs ---
+    assert power_usb.voltage within 4.5V to 5.5V
+    assert power_batt.voltage within 3.0V to 4.35V
+    assert power_vsys.voltage within 3.0V to 4.5V
+    assert power_3v3.voltage within 3.3V +/- 5%
+    assert power_5v.voltage within 5V +/- 5%
+
+    # --- Connectors ---
+    battery_conn = new JST_S2B_PH_K_S_LF__SN_package
+    """Battery: pin 1 = BAT+, pin 2 = GND (check your pack's polarity!)"""
+    battery_conn.1 ~ power_batt.hv
+    battery_conn.2 ~ power_batt.lv
+
+    aux_in_conn = new JST_B2B_PH_K_S_LF__SN_package
+    """Aux 5V charge input (Qi receiver module): pin 1 = GND, pin 2 = +5V"""
+
+    # --- Charger with power path ---
+    charger = new TI_BQ25185
+    charger.charge_current_limit = 450mA to 550mA
+
+    # Input OR-ing: USB and aux each through a schottky so both can be present
+    diode_usb = new Hottech_1N5819WS_package
+    diode_aux = new Hottech_1N5819WS_package
+    power_usb.hv ~ diode_usb.A
+    diode_usb.K ~ charger.power_input.hv
+    power_usb.lv ~ charger.power_input.lv
+    aux_in_conn.2 ~ diode_aux.A
+    diode_aux.K ~ charger.power_input.hv
+    aux_in_conn.1 ~ charger.power_input.lv
+
+    charger.power_battery ~ power_batt
+    charger.power_system ~ power_vsys
+
+    # 2-wire hobby packs have no thermistor: plant TS with a fixed 10k (25C)
+    ts_resistor = new Resistor
+    ts_resistor.resistance = 10kohm +/- 1%
+    ts_resistor.package = "0402"
+    charger.temp_sense.line ~> ts_resistor ~> power_vsys.lv
+
+    # STAT pins are open-drain: pull up to 3V3 so the MCU can read them
+    stat_pullups = new Resistor[2]
+    for r in stat_pullups:
+        r.resistance = 100kohm +/- 5%
+        r.package = "0402"
+    power_3v3.hv ~> stat_pullups[0] ~> charger.status_1.line
+    power_3v3.hv ~> stat_pullups[1] ~> charger.status_2.line
+    charge_stat1.line ~ charger.status_1.line
+    charge_stat2.line ~ charger.status_2.line
+    charge_stat1.reference ~ power_3v3
+    charge_stat2.reference ~ power_3v3
+
+    # --- Fuel gauge (powered from 3V3 so its I2C pull-ups are 3.3V) ---
+    gauge = new Maxim_MAX17048
+    gauge.power ~ power_3v3
+    gauge.battery_interface ~ power_batt
+    gauge.i2c ~ i2c
+    gauge_alert ~ gauge.alert
+
+    # --- 3V3 rail ---
+    conv_3v3 = new TPS63020_driver
+    power_vsys ~> conv_3v3 ~> power_3v3
+
+    # --- 5V rail ---
+    conv_5v = new TPS63020_driver
+    power_vsys ~> conv_5v ~> power_5v
+
+    # Bulk storage for servo stall transients (pin 1 = +)
+    bulk_caps = new HONOR_RVT1V101M0607_package[2]
+    for c in bulk_caps:
+        c.1 ~ power_5v.hv
+        c.2 ~ power_5v.lv

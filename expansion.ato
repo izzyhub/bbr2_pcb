@@ -1,0 +1,53 @@
+import ElectricPower
+import ElectricLogic
+import I2C
+
+from "parts/CAX_HY2_0_4P_WT/CAX_HY2_0_4P_WT.ato" import CAX_HY2_0_4P_WT_package
+
+
+module GroveI2CPort:
+    """
+    Grove (HY2.0-4P) I2C port at 3V3: pin 1 = SCL, pin 2 = SDA, pin 3 = VCC,
+    pin 4 = GND. This is where the Grove Vision AI V2 plugs in (SSCMA over
+    I2C, address 0x62).
+    """
+
+    power = new ElectricPower
+    i2c = new I2C
+
+    conn = new CAX_HY2_0_4P_WT_package
+    conn.1 ~ i2c.scl.line
+    conn.2 ~ i2c.sda.line
+    conn.3 ~ power.hv
+    conn.4 ~ power.lv
+    # mechanical tabs
+    conn.5 ~ power.lv
+    conn.6 ~ power.lv
+
+    i2c.scl.reference ~ power
+    i2c.sda.reference ~ power
+
+
+module GroveUARTPort:
+    """
+    Grove (HY2.0-4P) UART port at 3V3: pin 1 = host RX, pin 2 = host TX,
+    pin 3 = VCC, pin 4 = GND. Intended for an mmWave presence sensor
+    (LD2410-class / Seeed Grove mmWave) or any other serial gadget.
+    """
+
+    power = new ElectricPower
+    rx = new ElectricLogic
+    """Into the MCU (peripheral's TX)"""
+    tx = new ElectricLogic
+    """Out of the MCU (peripheral's RX)"""
+
+    conn = new CAX_HY2_0_4P_WT_package
+    conn.1 ~ rx.line
+    conn.2 ~ tx.line
+    conn.3 ~ power.hv
+    conn.4 ~ power.lv
+    conn.5 ~ power.lv
+    conn.6 ~ power.lv
+
+    rx.reference ~ power
+    tx.reference ~ power

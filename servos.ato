@@ -1,0 +1,47 @@
+#pragma experiment("FOR_LOOP")
+
+import ElectricPower
+import ElectricLogic
+
+from "parts/BOOMELE_2_54_1_3P/BOOMELE_2_54_1_3P.ato" import BOOMELE_2_54_1_3P_package
+
+
+module ServoPort:
+    """
+    Standard 3-pin hobby servo header: 1 = GND, 2 = +5V, 3 = pwm.
+    Plug servos in with the dark wire toward pin 1.
+    """
+
+    power = new ElectricPower
+    pwm = new ElectricLogic
+
+    header = new BOOMELE_2_54_1_3P_package
+    header.1 ~ power.lv
+    header.2 ~ power.hv
+    header.3 ~ pwm.line
+    pwm.reference ~ power
+
+
+module ServoBank:
+    """
+    Six servo outputs on the 5V rail. BB-R2 uses three (2x drive + dome);
+    the spares are for arms / periscope / other droid bodies.
+    """
+
+    power = new ElectricPower
+    """5V servo rail"""
+
+    pwm_inputs = new ElectricLogic[6]
+    """PWM inputs, one per port"""
+
+    ports = new ServoPort[6]
+    for p in ports:
+        power ~ p.power
+
+    pwm_inputs[0] ~ ports[0].pwm
+    pwm_inputs[1] ~ ports[1].pwm
+    pwm_inputs[2] ~ ports[2].pwm
+    pwm_inputs[3] ~ ports[3].pwm
+    pwm_inputs[4] ~ ports[4].pwm
+    pwm_inputs[5] ~ ports[5].pwm
+

@@ -1,0 +1,167 @@
+(footprint "JST_B3B_PH_K_S_LF__SN:CONN-TH_B3B-PH-K-S"
+	(version 20241229)
+	(generator "faebryk_convert")
+	(generator_version "v5")
+	(layer "F.Cu")
+	(tedit "5DC5F6A4")
+	(uuid "0b38631b-2f4d-4bf6-9501-524c93d7d9bf")
+	(property "Reference" "REF**"
+		(at 0 -4)
+		(layer "F.SilkS")
+		(uuid "8365ed9f-d34d-4cfd-a963-6d09ce91ce7f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "CONN-TH_B3B-PH-K-S"
+		(at 0 4)
+		(layer "F.Fab")
+		(uuid "5b1b677d-67d0-4179-b73d-6f526c8f852a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_circle
+		(center 4.13 -2.93)
+		(end 4.16 -2.93)
+		(stroke
+			(width 0.06)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(locked no)
+		(uuid "01dd32c5-8c6a-4599-811a-50dd009d7fa2")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 0.2 0)
+		(stroke
+			(width 0.4)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(locked no)
+		(uuid "86752f5d-eeef-42bd-9ef5-7a49ebd59903")
+	)
+	(fp_circle
+		(center 2 0)
+		(end 2.2 0)
+		(stroke
+			(width 0.4)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(locked no)
+		(uuid "18ff1e0c-fb83-49c3-a5c2-ed5c02d9d50c")
+	)
+	(fp_circle
+		(center -2 0)
+		(end -1.8 0)
+		(stroke
+			(width 0.4)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(locked no)
+		(uuid "25511fd5-8a72-48e1-a15f-75abc3093e41")
+	)
+	(fp_circle
+		(center 3.29 1.02)
+		(end 3.65 1.02)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(locked no)
+		(uuid "4ab17640-63ff-42e6-a220-f1bc7d0765c0")
+	)
+	(fp_line
+		(start -4 -2.8)
+		(end 4 -2.8)
+		(stroke
+			(width 3)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(layers "F.Fab")
+		(locked no)
+		(uuid "6f30a929-0303-4245-aaee-88d607356f3a")
+	)
+	(fp_line
+		(start 4 -2.8)
+		(end 4 1.7)
+		(stroke
+			(width 3)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(layers "F.Fab")
+		(locked no)
+		(uuid "0fb121fa-67e9-47dc-9d40-fdfad81a7a8d")
+	)
+	(fp_line
+		(start 4 1.7)
+		(end -4 1.7)
+		(stroke
+			(width 3)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(layers "F.Fab")
+		(locked no)
+		(uuid "13a83cdb-a8c0-474f-b35e-ba6bfa32428e")
+	)
+	(fp_line
+		(start -4 -2.8)
+		(end -4 -2.8)
+		(stroke
+			(width 3)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(layers "F.Fab")
+		(locked no)
+		(uuid "b1b31beb-8a24-4668-92cb-a69d94f693d5")
+	)
+	(pad "2" thru_hole circle
+		(at 0 0 180)
+		(size 1.6 1.6)
+		(drill 0.999998)
+		(layers "*.Cu" "*.Mask")
+		(uuid "2b5ce825-77f2-4358-b582-f5ac8f20db7a")
+	)
+	(pad "1" thru_hole circle
+		(at 2 0 180)
+		(size 1.6 1.6)
+		(drill 0.999998)
+		(layers "*.Cu" "*.Mask")
+		(uuid "382208e3-053d-4a7d-8b01-370a35d9148f")
+	)
+	(pad "3" thru_hole circle
+		(at -2 0 180)
+		(size 1.6 1.6)
+		(drill 0.999998)
+		(layers "*.Cu" "*.Mask")
+		(uuid "42e8c59f-8a46-46af-94ef-b9a61c17089e")
+	)
+	(model "${KIPRJMOD}/../../parts/JST_B3B_PH_K_S_LF__SN/CONN-TH_B3B-PH-K-S.step"
+		(offset
+			(xyz 0 0.56 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+	(embedded_fonts no)
+)

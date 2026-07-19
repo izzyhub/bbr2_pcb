@@ -1,0 +1,17 @@
+import has_designator_prefix
+import has_part_picked
+import is_atomic_part
+import is_auto_generated
+
+component YAGEO_RT0402BRD07604RL_package:
+    # This trait marks this file as auto-generated
+    # If you want to manually change it, remove the trait
+    trait is_auto_generated<system="ato_part", source="easyeda:C852865", date="2026-07-19T04:07:49.248813+00:00", checksum="eb0607793298f7ed4550d6b567c667c0e2911c758f56cc97cb4d427ffcaf882b">
+
+    trait is_atomic_part<manufacturer="YAGEO", partnumber="RT0402BRD07604RL", footprint="R0402.kicad_mod", symbol="RT0402BRD07604RL.kicad_sym", model="R0402_L1.0-W0.5-H0.4.step">
+    trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C852865", manufacturer="YAGEO", partno="RT0402BRD07604RL">
+    trait has_designator_prefix<prefix="R">
+
+    # pins
+    pin 1
+    pin 2

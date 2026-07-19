@@ -1,0 +1,32 @@
+import has_designator_prefix
+import has_part_picked
+import is_atomic_part
+import is_auto_generated
+
+component ADI_MAXIM_MAX98357AETE_T_package:
+    # This trait marks this file as auto-generated
+    # If you want to manually change it, remove the trait
+    trait is_auto_generated<system="ato_part", source="easyeda:C910544", date="2026-07-19T03:44:55.657001+00:00", checksum="f2d3c042163b5b94bf2e5dad6c3574e576e0f2972aae477cc60d42809a07528e">
+
+    trait is_atomic_part<manufacturer="ADI/MAXIM", partnumber="MAX98357AETE+T", footprint="TQFN-16_L3.0-W3.0-P0.50-BL-EP1.5.kicad_mod", symbol="MAX98357AETE+T.kicad_sym", model="TQFN-16_L3.0-W3.0-P0.50-BL-EP1.5.step">
+    trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C910544", manufacturer="ADI/MAXIM", partno="MAX98357AETE+T">
+    trait has_designator_prefix<prefix="U">
+
+    # pins
+    signal BCLK ~ pin 16
+    signal DIN ~ pin 1
+    signal EP ~ pin 17
+    signal GAIN_SLOT ~ pin 2
+    signal GND ~ pin 3
+    GND ~ pin 11
+    GND ~ pin 15
+    signal LRCLK ~ pin 14
+    signal N_C_ ~ pin 5
+    N_C_ ~ pin 6
+    N_C_ ~ pin 12
+    N_C_ ~ pin 13
+    signal OUTN ~ pin 10
+    signal OUTP ~ pin 9
+    signal VDD ~ pin 7
+    VDD ~ pin 8
+    signal nSD_MODE ~ pin 4

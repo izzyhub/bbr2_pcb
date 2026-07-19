@@ -1,0 +1,103 @@
+#pragma experiment("BRIDGE_CONNECT")
+
+import ElectricPower
+import ElectricLogic
+import I2S
+import Capacitor
+import Resistor
+
+from "atopile/microphones/parts/TDK_InvenSense_ICS_43434/TDK_InvenSense_ICS_43434.ato" import TDK_InvenSense_ICS_43434_package
+from "parts/ADI_MAXIM_MAX98357AETE_T/ADI_MAXIM_MAX98357AETE_T.ato" import ADI_MAXIM_MAX98357AETE_T_package
+from "parts/JST_B2B_PH_K_S_LF__SN/JST_B2B_PH_K_S_LF__SN.ato" import JST_B2B_PH_K_S_LF__SN_package
+
+
+module MicInput:
+    """
+    ICS-43434 24-bit I2S MEMS microphone, wired directly (the atopile
+    `microphones` package module inherits `has_part_removed`, which drops the
+    part from the BOM, and leaves the L/R select pin floating).
+
+    LR is tied low: the mic drives the LEFT I2S slot.
+    """
+
+    power = new ElectricPower
+    """3V3 rail"""
+    assert power.voltage within 1.65V to 3.63V
+
+    i2s = new I2S
+    """I2S to the MCU (SCK / WS / SD)"""
+
+    mic = new TDK_InvenSense_ICS_43434_package
+
+    power.hv ~ mic.VDD
+    power.lv ~ mic.GND
+    power.lv ~ mic.LR
+
+    i2s.sck.line ~ mic.SCK
+    i2s.ws.line ~ mic.WS
+    i2s.sd.line ~ mic.SD
+
+    decoupling_cap = new Capacitor
+    decoupling_cap.capacitance = 100nF +/- 20%
+    decoupling_cap.package = "0402"
+    power.hv ~> decoupling_cap ~> power.lv
+
+    # Keep the data line defined while the bus is tri-stated
+    sd_pulldown = new Resistor
+    sd_pulldown.resistance = 100kohm +/- 1%
+    sd_pulldown.package = "0402"
+    i2s.sd.line ~> sd_pulldown ~> power.lv
+
+
+module AudioOutput:
+    """
+    MAX98357A I2S class-D amplifier + speaker connector.
+
+    Runs on the 5V rail (~3W into 4 ohm). GAIN_SLOT is left floating for the
+    9dB default. SD_MODE doubles as mute: drive high (3.3V logic is fine, it
+    selects the left channel — send mono audio on the left slot), drive low
+    to shut down between sounds and kill the idle hiss.
+    """
+
+    power = new ElectricPower
+    """5V rail"""
+    assert power.voltage within 4.5V to 5.5V
+
+    i2s = new I2S
+    """I2S from the MCU (BCLK / LRCLK / DIN)"""
+
+    mute = new ElectricLogic
+    """SD_MODE: high = play (left channel), low = shutdown. Connect at line
+    level from the MCU — its logic domain is 3V3 while the amp runs on 5V."""
+
+    amp = new ADI_MAXIM_MAX98357AETE_T_package
+    speaker_conn = new JST_B2B_PH_K_S_LF__SN_package
+    """Speaker: pin 1 = OUT+, pin 2 = OUT-. 4-8 ohm, >=2W recommended."""
+
+    # Power
+    power.hv ~ amp.VDD
+    power.lv ~ amp.GND
+    power.lv ~ amp.EP
+
+    # I2S
+    i2s.sck.line ~ amp.BCLK
+    i2s.ws.line ~ amp.LRCLK
+    i2s.sd.line ~ amp.DIN
+
+    # Mute / shutdown
+    mute.line ~ amp.nSD_MODE
+
+    # Speaker out
+    amp.OUTP ~ speaker_conn.1
+    amp.OUTN ~ speaker_conn.2
+
+    # Decoupling
+    bulk_cap = new Capacitor
+    bulk_cap.capacitance = 10uF +/- 20%
+    bulk_cap.package = "0805"
+    power.hv ~> bulk_cap ~> power.lv
+
+    decoupling_cap = new Capacitor
+    decoupling_cap.capacitance = 100nF +/- 20%
+    decoupling_cap.package = "0402"
+    power.hv ~> decoupling_cap ~> power.lv

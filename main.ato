@@ -1,4 +1,139 @@
-"""Brand new atopile project!"""
+#pragma experiment("BRIDGE_CONNECT")
+#pragma experiment("FOR_LOOP")
+
+import ElectricPower
+import Resistor
+
+from "atopile/espressif-esp32-s3/espressif-esp32-s3.ato" import Espressif_ESP32_S3
+from "atopile/usb-connectors/usb-connectors.ato" import USB2_0TypeCHorizontalConnector
+from "atopile/st-lsm6ds3tr-c/st-lsm6ds3tr-c.ato" import ST_LSM6DS3TR_C
+from "atopile/sparkfun-qwiic/sparkfun-qwiic.ato" import QwiicHorizontal
+from "atopile/buttons/buttons.ato" import VerticalButton
+from "atopile/mounting-holes/mounting-holes.ato" import MountingHole_3_2_M3_Pad
+from "parts/BOOMELE_2_54_1_3P/BOOMELE_2_54_1_3P.ato" import BOOMELE_2_54_1_3P_package
+
+from "power.ato" import PowerSystem
+from "audio.ato" import AudioOutput
+from "audio.ato" import MicInput
+from "servos.ato" import ServoBank
+from "lights.ato" import Lights
+from "expansion.ato" import GroveI2CPort
+from "expansion.ato" import GroveUARTPort
+
 
 module App:
-    pass
+    """
+    BB-R2 brain board: ESP32-S3 droid controller with audio in/out, IMU,
+    six servo outputs, addressable lights, Grove/Qwiic expansion, and a
+    1S LiPo power system with USB-C + Qi charging.
+
+    GPIO map lives in docs/DESIGN.md — keep them in sync.
+    """
+
+    # ------------------------------------------------------------------
+    # Power
+    # ------------------------------------------------------------------
+    power_sys = new PowerSystem
+    power_3v3 = new ElectricPower
+    power_5v = new ElectricPower
+    power_3v3 ~ power_sys.power_3v3
+    power_5v ~ power_sys.power_5v
+
+    # ------------------------------------------------------------------
+    # Brain
+    # ------------------------------------------------------------------
+    esp32 = new Espressif_ESP32_S3
+    esp32.power ~ power_3v3
+
+    # USB-C: native USB for programming/logs + charge input
+    usb_conn = new USB2_0TypeCHorizontalConnector
+    usb_conn.usb ~ esp32.usb
+    power_sys.power_usb ~ usb_conn.usb.usb_if.buspower
+
+    # Charger/gauge telemetry
+    power_sys.i2c ~ esp32.i2c
+    esp32.io[12].line ~ power_sys.charge_stat1.line
+    esp32.io[13].line ~ power_sys.charge_stat2.line
+    esp32.io[3] ~ power_sys.gauge_alert
+
+    # ------------------------------------------------------------------
+    # Audio: mic (I2S1 RX) + amp (I2S0 TX)
+    # ------------------------------------------------------------------
+    mic = new MicInput
+    mic.power ~ power_3v3
+    mic.i2s.sck.line ~ esp32.io[41].line
+    mic.i2s.ws.line ~ esp32.io[42].line
+    mic.i2s.sd.line ~ esp32.io[40].line
+
+    audio = new AudioOutput
+    audio.power ~ power_5v
+    audio.i2s.sck.line ~ esp32.io[17].line
+    audio.i2s.ws.line ~ esp32.io[18].line
+    audio.i2s.sd.line ~ esp32.io[21].line
+    audio.mute.line ~ esp32.io[38].line
+
+    # ------------------------------------------------------------------
+    # Motion + feeling
+    # ------------------------------------------------------------------
+    servos = new ServoBank
+    servos.power ~ power_5v
+    esp32.io[4].line ~ servos.pwm_inputs[0].line
+    esp32.io[5].line ~ servos.pwm_inputs[1].line
+    esp32.io[6].line ~ servos.pwm_inputs[2].line
+    esp32.io[7].line ~ servos.pwm_inputs[3].line
+    esp32.io[15].line ~ servos.pwm_inputs[4].line
+    esp32.io[16].line ~ servos.pwm_inputs[5].line
+
+    imu = new ST_LSM6DS3TR_C
+    imu.power ~ power_3v3
+    imu.i2c ~ esp32.i2c
+    imu.interrupts[0] ~ esp32.io[10]
+    imu.interrupts[1] ~ esp32.io[11]
+
+    # ------------------------------------------------------------------
+    # Lights
+    # ------------------------------------------------------------------
+    lights = new Lights
+    lights.power_3v3 ~ power_3v3
+    lights.power_5v ~ power_5v
+    lights.data_in.line ~ esp32.io[39].line
+
+    # ------------------------------------------------------------------
+    # Expansion: camera, mmWave, Qwiic
+    # ------------------------------------------------------------------
+    grove_i2c = new GroveI2CPort
+    grove_i2c.power ~ power_3v3
+    grove_i2c.i2c ~ esp32.i2c
+
+    grove_uart = new GroveUARTPort
+    grove_uart.power ~ power_3v3
+    esp32.io[1] ~ grove_uart.tx
+    esp32.io[2] ~ grove_uart.rx
+
+    qwiic = new QwiicHorizontal
+    qwiic.power ~ power_3v3
+    qwiic.i2c ~ esp32.i2c
+
+    # ------------------------------------------------------------------
+    # Human interface / bringup
+    # ------------------------------------------------------------------
+    user_button = new VerticalButton
+    power_3v3.lv ~> user_button ~> esp32.io[14].line
+    user_button_pullup = new Resistor
+    user_button_pullup.resistance = 10kohm +/- 5%
+    user_button_pullup.package = "0402"
+    power_3v3.hv ~> user_button_pullup ~> esp32.io[14].line
+
+    debug_header = new BOOMELE_2_54_1_3P_package
+    """UART0 console: pin 1 = GND, pin 2 = TX0, pin 3 = RX0"""
+    debug_header.1 ~ power_3v3.lv
+    debug_header.2 ~ esp32.uart0.base_uart.tx.line
+    debug_header.3 ~ esp32.uart0.base_uart.rx.line
+
+    # ------------------------------------------------------------------
+    # Mechanical
+    # ------------------------------------------------------------------
+    mounting_holes = new MountingHole_3_2_M3_Pad[4]
+    for hole in mounting_holes:
+        hole.contact ~ power_3v3.lv
+

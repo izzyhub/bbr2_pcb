@@ -133,7 +133,7 @@ module App:
     # ------------------------------------------------------------------
     # Mechanical
     # ------------------------------------------------------------------
-    mounting_holes = new MountingHole_3_2_M3_Pad[4]
+    mounting_holes = new MountingHole_3_2_M3_Pad[3]
     for hole in mounting_holes:
         hole.contact ~ power_3v3.lv
 

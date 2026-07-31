@@ -842,7 +842,7 @@
 		(uuid "049ce2e8-2831-43ae-b45f-cfbd4642524b")
 		(at 241.685752 73.352095 160)
 		(property "Reference" "CN3"
-			(at 6.444434 -6.227601 160)
+			(at 5.846761 -4.945889 160)
 			(layer "F.SilkS")
 			(uuid "a7771138-237c-44e9-ac17-e587332629d8")
 			(effects
@@ -29086,6 +29086,114 @@
 		(fill no)
 		(layer "Edge.Cuts")
 		(uuid "616fa8d5-b4fe-4239-b18b-754345ec3c4e")
+	)
+	(gr_text "Servo connectors"
+		(at 252.5 116.5 0)
+		(layer "F.SilkS")
+		(uuid "4d091fbe-45d9-468d-bb84-a4f754c9ade9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "LED Connector\n"
+		(at 262 101.5 10)
+		(layer "F.SilkS")
+		(uuid "a381fb49-84fe-4fa2-9965-be3a820f98d6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "qwiik"
+		(at 222 73.5 30)
+		(layer "F.SilkS")
+		(uuid "2e8255da-86cc-4b09-ad4b-596b3dadf12d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "Grove\ni2C"
+		(at 211.5 86.5 40)
+		(layer "F.SilkS")
+		(uuid "e8d6bc65-1224-4a9d-9958-d76632fb6de1")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "Speaker"
+		(at 266.5 86 220)
+		(layer "F.SilkS")
+		(uuid "95775e58-f072-4cb1-ba98-ccdbf1a200ae")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "Grove\nUART"
+		(at 231.5 78.5 330)
+		(layer "F.SilkS")
+		(uuid "bfe17672-e2d3-4c10-84d6-47f9038efa9c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "amp"
+		(at 254.5 79 330)
+		(layer "F.SilkS")
+		(uuid "ea54e260-af15-483a-bc46-b1660a59a004")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "5V In"
+		(at 229.5 151.5 0)
+		(layer "Edge.Cuts")
+		(uuid "10de0151-7eea-4137-ac36-f386e9ffb4ae")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "Battery"
+		(at 225 155 80)
+		(layer "Edge.Cuts")
+		(uuid "cb1065fb-79ae-44d6-b65e-f2ba85fa5c30")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
+		)
 	)
 	(segment
 		(start 247.5 94)

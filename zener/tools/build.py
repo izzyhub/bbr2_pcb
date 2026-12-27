@@ -37,6 +37,10 @@ BINARIES = {
         "pcbc-x86_64-pc-windows-msvc.exe",
         "d3dd53f642583db367b413689b122bbf50d58968a71d3c3feb00703c7b9bc710",
     ),
+    ("Linux", "x86_64"): (
+        "pcbc-x86_64-unknown-linux-musl",
+        "a7b07f646d49aa1961b4b5cefc7d9a6c18efbf3507a1ec6866c3aab081a91258",
+    ),
 }
 
 
@@ -55,6 +59,7 @@ def compiler():
     if found := shutil.which("pcbc"):
         return found
     root = ZENER / ".pcb/toolchain" / VERSION
+    binary = root / "bin/pcbc.exe"  # the suffix is only needed on Windows
     if not (root / "complete").exists():
         key = (platform.system(), platform.machine())
         if key not in BINARIES:
@@ -64,13 +69,14 @@ def compiler():
         # pcbc looks for its standard library at ../lib/std.
         (root / "bin").mkdir(parents=True, exist_ok=True)
         (root / "lib/std").mkdir(parents=True, exist_ok=True)
-        download(*BINARIES[key], root / "bin/pcbc.exe")
+        download(*BINARIES[key], binary)
+        binary.chmod(0o755)
         download(*STDLIB, root / "stdlib.tar.zst")
         with zstd.open(root / "stdlib.tar.zst") as stream, tarfile.open(fileobj=stream, mode="r|") as archive:
             archive.extractall(root / "lib/std", filter="data")
         (root / "stdlib.tar.zst").unlink()
         (root / "complete").touch()
-    return str(root / "bin/pcbc.exe")
+    return str(binary)
 
 
 def kicad_cli():

@@ -1,9 +1,7 @@
 # BB-R2 in Zener
 
-The board from the `.ato` sources, ported to [Zener](https://github.com/diodeinc/pcb).
-Nothing here needs atopile, the parts server or the `atopile-packages`
-checkout. The circuit, designators and part numbers are the same. The reasons
-behind the circuit stay in [docs/DESIGN.md](../docs/DESIGN.md).
+The board is written in [Zener](https://github.com/diodeinc/pcb) and laid out in
+KiCad. The reasons behind the circuit are in [docs/DESIGN.md](../docs/DESIGN.md).
 
 ## Build
 
@@ -30,7 +28,6 @@ unconnected items.
 | `layout/BBR2/` | KiCad project |
 | `tools/build.py` | The command above |
 | `tools/check_board.py` | Power nets by physical pin, key part numbers, bypass distances |
-| `tools/adopt_atopile_layout.py` | One-off migration of the atopile layout |
 
 ## Working on it
 
@@ -45,3 +42,11 @@ unconnected items.
   in the source, rename its pattern there too.
 - **Groups**: every sync adds one KiCad group per module. `build.py` removes
   them, since deleting a group also deletes tracks drawn from its pads.
+
+## History
+
+The board was designed in atopile and ported in December 2026. The commit
+"Snapshot the atopile design before the Zener port" holds the last atopile
+sources and layout. Several symbols, footprints and circuits come from
+[atopile's packages](https://github.com/atopile/packages) under the
+[MIT license](../docs/atopile-LICENSE.txt).

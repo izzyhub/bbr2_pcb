@@ -73,18 +73,18 @@ flowchart LR
 
 | Function | Part | Why |
 |---|---|---|
-| MCU | ESP32-S3-WROOM-1-N16R8 | The exact flash/PSRAM combo needed for ESP-SR wakeword models; octal PSRAM. atopile first-party package with boot/reset circuitry built in. |
+| MCU | ESP32-S3-WROOM-1-N16R8 | The exact flash/PSRAM combo needed for ESP-SR wakeword models; octal PSRAM. The board adds the boot and reset circuitry. |
 | Charger | TI BQ25185 | 1S linear charger with power path. Charge with SW4 off. Use a regulated 5 V USB or Qi input. |
 | Fuel gauge | MAX17048 | VDD senses the fused cell continuously. The I²C and alert pull-ups use switched 3.3 V. |
 | 3V3 rail | TPS63020 buck-boost | Full battery range (2.7–4.2 V) → stable 3.3 V for MCU/camera/mic even at low battery. ~2 A capable. |
 | 5V servo rail | External protected boost | Feed TP3 and TP4 from a body-mounted converter. U9 powers audio only. |
-| Mic | TDK ICS-43434 | 24-bit I2S output, works directly with ESP-SR. Local copy of the atopile `microphones` part with a 0.6 mm sound hole (TDK minimum is 0.5 mm). Bottom-port: it goes on the back of the board so the hole faces the dome grille. |
-| Amp | MAX98357A (LCSC C910544) | The classic I2S class-D amp; no MCLK needed, runs on the 5 V rail (~3 W into 4 Ω). Local part (not in registry). BCLK/LRCLK/DIN have 33 Ω source terminations at the ESP32 end — the lines are ~80 mm long. |
-| IMU | LSM6DS3TR-C | Cheap 6-axis accel+gyro, interrupt-driven wake on motion/pickup/shake. First-party package. |
+| Mic | TDK ICS-43434 | 24-bit I2S output, works directly with ESP-SR. The land pattern has a 0.6 mm sound hole (TDK minimum is 0.5 mm). Bottom-port: it goes on the back of the board so the hole faces the dome grille. |
+| Amp | MAX98357A (LCSC C910544) | The classic I2S class-D amp; no MCLK needed, runs on the 5 V rail (~3 W into 4 Ω). BCLK/LRCLK/DIN have 33 Ω source terminations at the ESP32 end — the lines are ~80 mm long. |
+| IMU | LSM6DS3TR-C | Cheap 6-axis accel+gyro, interrupt-driven wake on motion/pickup/shake. |
 | Vision | Grove Vision AI V2 (in v1, mounted at the dome eye) | Himax WiseEye2 NPU runs person/cat detection on-module; ESP32 just polls results over I2C (SSCMA protocol, addr 0x62). Plugs into the Grove I2C port; its OV5647 camera is on a CSI ribbon, so the little camera puck sits behind the printed eye aperture while the module body mounts wherever convenient. |
 | mmWave | LD2410-class (external) | UART presence sensing through the Grove UART port. Optional. |
 | LEDs | SK6805-EC20 ×2 on board + JST-PH 3-pin string connector | WS2812-protocol; data level-shifted to 5 V through a 74LVC1T45. |
-| USB | USB-C 16-pin (first-party package) | Charging input + native USB (programming, logs, improv-wifi). Has CC resistors, ESD protection, 500 mA fuse. |
+| USB | USB-C 16-pin | Charging input + native USB (programming, logs, improv-wifi). Has CC resistors, ESD protection, 500 mA fuse. |
 | Battery | 1S LiPo, JST-PH 2-pin (side entry) | Bring-your-own cell; see battery notes below. |
 
 ## Power design
@@ -125,7 +125,7 @@ R6 = 604 Ω programs about 497 mA nominal. R8 = 18 kΩ selects a 500 mA
 input limit and 4.20 V battery regulation. Use a compatible protected 1S
 pack. Confirm its specified charging current and temperature limits.
 
-R21 has been removed. Fit an **external** [SEMITEC 103AT-2](https://www.semitec-global.com/products/thermistor_at/)
+The board has no TS resistor. Fit an **external** [SEMITEC 103AT-2](https://www.semitec-global.com/products/thermistor_at/)
 or equivalent 10 kΩ at 25 °C, B25/85 = 3435 K sensor across TP1 and TP2.
 Use an insulated sensor in thermal contact with the cell, strain-relieved
 at both ends, away from the coil and converter. Do not solder to the cell,
@@ -191,7 +191,7 @@ The board contains neither the body boost nor its protection circuitry.
 ### Input OR-ing and reverse-battery protection
 
 USB and the aux input are OR-ed by two cross-coupled AO3401A P-FETs
-(`orfet_usb`, `orfet_aux`) instead of schottky diodes. Each FET's gate sits
+(Q2 for USB, Q1 for aux) instead of schottky diodes. Each FET's gate sits
 on the other input, held low by 10 kΩ when that input is absent. With one
 source present its FET is on at about 45 mΩ and the other blocks back-feed.
 With both present both FETs are off and their body diodes share the load at
@@ -200,7 +200,7 @@ about 0.7 V drop, so charging is slower in that case. U7 needs roughly
 below that, which is why the diode drop had to go. The AO3401A gate limit is
 ±12 V: keep the aux input at or below 12 V even though U7 itself takes 18 V.
 
-Two more AO3401A in parallel (`reverse_fets`) sit in the positive battery
+Two more AO3401A in parallel (Q3 and Q4) sit in the positive battery
 lead between U6 and F4, drain toward the connector and gate on ground. A
 reversed pack leaves them off. They add at most about 45 mΩ at 3.0 V.
 Still check pack polarity before plugging in.
@@ -213,26 +213,26 @@ R1 max is the maximum resistance under the specified recovery conditions.
 
 | Fuse | Part (LCSC) | Hold / trip | R1 max | Circuit |
 |---|---|---|---|---|
-| `fuse_batt` | BSMD1812-400-16V (C47263807) | 4 A / 8 A | 25 mΩ | The cell — the only source that can deliver tens of amps into a fault. Charger BAT and gauge VDD and CELL are both downstream, so nothing bypasses it. |
-| `fuse_aux` | BSMD1812-110-16V (C883148) | 1.1 A / 2.2 A | 250 mΩ | Aux 5 V / Qi input wiring and `orfet_aux`. |
-| `fuse_3v3_ext` | BSMD1812-050-15V (C883139) | 500 mA / 1 A | 1.4 Ω | Grove I2C, Grove UART and Qwiic. |
+| F4 | BSMD1812-400-16V (C47263807) | 4 A / 8 A | 25 mΩ | The cell — the only source that can deliver tens of amps into a fault. Charger BAT and gauge VDD and CELL are both downstream, so nothing bypasses it. |
+| F3 | BSMD1812-110-16V (C883148) | 1.1 A / 2.2 A | 250 mΩ | Aux 5 V / Qi input wiring and Q1. |
+| F2 | BSMD1812-050-15V (C883139) | 500 mA / 1 A | 1.4 Ω | Grove I2C, Grove UART and Qwiic. |
 
-The USB leg keeps the 500 mA PTC that ships inside the `usb-connectors` package.
+The USB leg keeps the 500 mA PTC (F1).
 
 Rail split, and why it is not one fuse per rail:
 
-- `power_5v` (unfused) feeds **only the audio amp**, so no fuse resistance lands in
+- `V5_AUDIO` (unfused) feeds **only the audio amp**, so no fuse resistance lands in
   series with the amp's supply — it already sits at the far end of the 5 V trunk.
-- `power_5v_servo` enters at TP3 after external protection. C12 and C13
+- `V5_SERVO` enters at TP3 after external protection. C12 and C13
   provide 200 µF locally. The former F5 connection to U9 is removed.
-- `power_3v3` (unfused) feeds MCU, mic, IMU and the gauge's digital pull-ups.
-- `power_3v3_ext` (500 mA PTC) feeds the three expansion connectors.
+- `V3V3` (unfused) feeds MCU, mic, IMU and the gauge's digital pull-ups.
+- `V3V3_EXT` (500 mA PTC) feeds the three expansion connectors.
 
 ### Fuse coordination review
 
 - F1 sits at its 500 mA hold rating at nominal full input. Check hot hold
-  current and voltage drop through F1 and `orfet_usb` at minimum USB voltage.
-- F3 is upstream of `orfet_aux`. Verify Qi receiver fault limiting. A 1.1 A hold PTC may never trip on a current-limited receiver.
+  current and voltage drop through F1 and Q2 at minimum USB voltage.
+- F3 is upstream of Q1. Verify Qi receiver fault limiting. A 1.1 A hold PTC may never trip on a current-limited receiver.
 - F2 serves about 260 mA of external loads. Its 150 mΩ is the minimum.
   At 1.4 Ω the drop is 364 mV, leaving 2.94 V before wiring losses. Test inrush and a branch fault
   with a current-limited fixture while monitoring the ESP32 rail.
@@ -260,7 +260,7 @@ Rail split, and why it is not one fuse per rail:
 
 | GPIO | Function | | GPIO | Function |
 |---|---|---|---|---|
-| 0 | BOOT button (pkg) | | 15, 16 | Servo 5–6 |
+| 0 | BOOT button | | 15, 16 | Servo 5–6 |
 | 1 | Grove UART TX | | 17 | Amp I2S BCLK |
 | 2 | Grove UART RX | | 18 | Amp I2S LRCLK |
 | 3 | Fuel gauge /ALERT | | 21 | Amp I2S DIN |
@@ -351,18 +351,9 @@ dome-drive servo gear tops out at z ≈ 114; rotation ring at the perimeter):
 5. Same JST-PH 2-pin is used for speaker and AUX-in — label silkscreen loudly, or
    change one housing type in a spin if it bites.
 
-## Build system notes (July 2026)
+## Build system
 
-The atopile package registry + components API hosts (`*.atopileapi.com`) currently
-don't resolve in DNS (upstream migration/outage). This project works around it:
-
-- Dependencies are vendored from a clone of `github.com/atopile/packages` at
-  `../atopile-packages` using file dependencies (see `ato.yaml`).
-- Local parts (amp, connectors) were created by fetching EasyEDA CAD data directly
-  (see `tools/`) instead of `ato create part`.
-- Generic passives (R/C/L) are picked by a **local components-API stand-in**
-  (`tools/parts_server.py`) that serves a curated catalog of real JLC-stocked
-  jellybean parts harvested from the vendored packages. `ato.yaml` points
-  `services.components.url` at it. The build wrapper starts the service (see README).
-- When the upstream registry returns, delete the `services:` override and swap
-  `file://` deps for registry deps if desired.
+The circuit is Zener source in `zener/`, laid out in KiCad 10. Every symbol,
+footprint, 3D model and part number is in the repository, and the compiler is
+pinned, so a build needs no online service. See
+[zener/README.md](../zener/README.md).

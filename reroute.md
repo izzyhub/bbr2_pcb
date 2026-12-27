@@ -1,5 +1,7 @@
 # Routing and placement checklist
 
+The board is `zener/layout/BBR2/BBR2.kicad_pcb`. New parts start just above the outline.
+
 ### New parts
 - [ ] Q2 (USB OR-FET) + R21: place where D2 was; drain to F1/USB side, source to U7 IN
 - [ ] Q1 (aux OR-FET) + R36: place where D1 was; drain to F3, source to U7 IN
@@ -7,10 +9,12 @@
 - [ ] Q3 + Q4 (reverse protection): between U6 pin 1 and F4, drains to U6, sources to F4, gates to ground
 - [ ] Keep the battery path through Q3/Q4 at 1.5 mm, split evenly between the two FETs
 - [ ] R37: next to TP5, between the EN net and the TP5 pad
-- [ ] Delete the three no-net track segments left by D1/D2/TP5
+- [x] Remove the tracks that would bypass Q3/Q4 and R37 (done in the Zener port)
+- [ ] Clean up the dangling track ends left by D1/D2
 
 ### Mic
-- [ ] U5: Update Footprint from Library (hole becomes 0.6 mm)
+- [x] U5 has the 0.6 mm hole footprint
+- [ ] Fix the U5 footprint: its ground pad copper is 0.20 mm from the hole, and the rule is 0.25 mm
 - [ ] Flip U5 to the back of the board so the hole faces the dome grille
 - [ ] Re-route WS/SCK/SD/3V3 to it and move C34 alongside (same side, within 2 mm)
 - [ ] No solder paste or via in the sound hole
@@ -22,7 +26,7 @@
 ### Decoupling and thermal
 - [ ] C2 (100 nF) within 1–2 mm of U1 pins 7/8; C1 (10 µF) within ~3 mm
 - [ ] C14 next to U7 pin 2 (re-measure; it moved when it became an 0805)
-- [ ] Connect C23 and C30 pad 2 to ground (new net assignment)
+- [ ] Confirm C23 and C30 pad 2 have a solid path to ground (DRC reports them connected)
 - [ ] Add 2–4 ground vias under U7's pad; add 2–3 more under U8 and U9
 
 ### Spacing and widths
@@ -37,4 +41,4 @@
 
 ### Finish
 - [ ] Fix silk overlaps: R17/U10, R24/R29, U4/C10/C11, R10/C21/C22, R35 ref on H11
-- [ ] Refill zones, run DRC, run `python tools/build_board.py --check-only`
+- [ ] Refill zones, run DRC, run `python zener/tools/build.py --check-only`

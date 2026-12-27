@@ -1,0 +1,2 @@
+# The Zener and KiCad tools write LF on every platform.
+zener/** text=auto eol=lf

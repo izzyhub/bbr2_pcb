@@ -1,0 +1,39 @@
+"""TI TPS63020 buck-boost converter, VSON-14."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "TPS63020DSJR"
+PART = PARTS[MPN]
+
+VIN = io(Power(voltage="1.8V to 5.5V"))
+VOUT = io(Power(voltage="1.2V to 5.5V"))
+GND = io(Ground)
+VINA = io(Net)
+EN = io(Net)
+PS_SYNC = io(Net)
+PG = io(Net)
+FB = io(Net)
+L1 = io(Net)
+L2 = io(Net)
+
+Component(
+    name="TPS63020",
+    symbol=Symbol(library="TPS63020DSJR.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VIN": VIN,
+        "VINA": VINA,
+        "VOUT": VOUT,
+        "GND": GND,
+        "PGND": GND,
+        "EN": EN,
+        "PS/SYNC": PS_SYNC,
+        "PG": PG,
+        "FB": FB,
+        "L1": L1,
+        "L2": L2,
+    },
+)

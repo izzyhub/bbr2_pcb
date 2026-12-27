@@ -1,0 +1,56 @@
+"""TPS63020 buck-boost with its EN pin brought out.
+
+VOUT = 0.5 V * (1 + r_top / r_bottom). PS/SYNC is tied to VINA (forced PWM).
+VINA is filtered inside the part and needs no external tie to VIN.
+"""
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Inductor = Module("../components/FHD4020S_1R0MT/FHD4020S_1R0MT.zen")
+Tps63020 = Module("../components/TPS63020/TPS63020.zen")
+
+r_top = config(str)
+r_bottom = config(str)
+
+# Designators. Zener derives them from the instance names, so each instance
+# is given the first number of its block: C<n>..C<n+6> and R<n>..R<n+2>.
+u = config(int)
+l = config(int)
+first_c = config(int)
+first_r = config(int)
+
+VIN = io(Power(voltage="3.0V to 4.5V"))
+VOUT = io(Power)
+GND = io(Ground)
+EN = io(Net)
+
+VINA = Net()
+FB = Net()
+PG = Net()
+L1 = Net()
+L2 = Net()
+
+Tps63020(
+    name="U" + str(u),
+    VIN=VIN,
+    VOUT=VOUT,
+    GND=GND,
+    VINA=VINA,
+    PS_SYNC=VINA,
+    EN=EN,
+    PG=PG,
+    FB=FB,
+    L1=L1,
+    L2=L2,
+)
+Inductor(name="L" + str(l), P1=L1, P2=L2)
+
+for i in range(2):
+    Capacitor(name="C" + str(first_c + i), value="10uF 10%", package="0805", P1=VIN, P2=GND)
+for i in range(4):
+    Capacitor(name="C" + str(first_c + 2 + i), value="22uF 20%", package="0805", P1=VOUT, P2=GND)
+Capacitor(name="C" + str(first_c + 6), value="100nF 10%", package="0402", P1=VINA, P2=GND)
+
+Resistor(name="R" + str(first_r), value=r_top, package="0402", P1=VOUT, P2=FB)
+Resistor(name="R" + str(first_r + 1), value=r_bottom, package="0402", P1=FB, P2=GND)
+Resistor(name="R" + str(first_r + 2), value="1M 1%", package="0402", P1=PG, P2=VOUT)

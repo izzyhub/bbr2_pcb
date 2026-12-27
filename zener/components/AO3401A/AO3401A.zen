@@ -1,0 +1,24 @@
+"""Alpha & Omega AO3401A -30 V P-channel MOSFET, SOT-23. Vgs is limited to +/-12 V."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "AO3401A"
+PART = PARTS[MPN]
+
+G = io(Net)
+S = io(Net)
+D = io(Net)
+
+Component(
+    name="AO3401A",
+    symbol=Symbol(library="AO3401A.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="Q",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "G": G,
+        "S": S,
+        "D": D,
+    },
+)

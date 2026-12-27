@@ -1,0 +1,78 @@
+"""Orderable parts, keyed by MPN. The single source of part identity.
+
+Component files take their manufacturer, LCSC number and land pattern from
+here. Records with a type also serve the passives in components/Passives,
+which choose a part by value and package.
+"""
+
+
+def _part(manufacturer, lcsc, footprint, type="", package="", value=""):
+    return {
+        "manufacturer": manufacturer,
+        "lcsc": lcsc,
+        "footprint": footprint,
+        "type": type,
+        "package": package,
+        "value": value,
+    }
+
+
+def _r0402(manufacturer, lcsc, value):
+    return _part(manufacturer, lcsc, "R0402", "resistor", "0402", value)
+
+
+def _cap(lcsc, package, value):
+    return _part("SAMSUNG", lcsc, "C" + package, "capacitor", package, value)
+
+
+PARTS = {
+    # Resistors
+    "0402WGF330JTCE": _r0402("UNI-ROYAL", "C25105", "33 1%"),
+    "0402WGF2200TCE": _r0402("UNI-ROYAL", "C25091", "220 1%"),
+    "RT0402BRD07604RL": _r0402("YAGEO", "C852865", "604 1%"),
+    "0402WGF1001TCE": _r0402("UNI-ROYAL", "C11702", "1k 1%"),
+    "0402WGF5101TCE": _r0402("UNI-ROYAL", "C25905", "5.1k 1%"),
+    "0402WGF1002TCE": _r0402("UNI-ROYAL", "C25744", "10k 1%"),
+    "0402WGF1132TCE": _r0402("UNI-ROYAL", "C25851", "11.3k 1%"),
+    "0402WGF1802TCE": _r0402("UNI-ROYAL", "C25762", "18k 1%"),
+    "FRC0402F1912TS": _r0402("FOJAN", "C2998158", "19.1k 1%"),
+    "0402WGF1003TCE": _r0402("UNI-ROYAL", "C25741", "100k 1%"),
+    "FRC0402F1023TS": _r0402("FOJAN", "C2933066", "102k 1%"),
+    "0402WGF1073TCE": _r0402("UNI-ROYAL", "C25743", "107k 1%"),
+    "0402WGF1004TCE": _r0402("UNI-ROYAL", "C26083", "1M 1%"),
+    # Ceramic capacitors
+    "CL05B104KO5NNNC": _cap("C1525", "0402", "100nF 10%"),
+    "CL05A105KA5NQNC": _cap("C52923", "0402", "1uF 10%"),
+    "CL21A106KAYNNNE": _cap("C15850", "0805", "10uF 10%"),
+    "CL21A226MAQNNNE": _cap("C45783", "0805", "22uF 20%"),
+    # Bulk capacitor and inductor
+    "RVT1V101M0607": _part("HONOR", "C3339", "CAP-SMD_BD6.3-L6.6-W6.6-FD"),
+    "FHD4020S-1R0MT": _part("cjiang", "C602028", "IND-SMD_L4.0-W4.0"),
+    # Resettable fuses
+    "BSMD0805-050-15V": _part("BHFUSE", "C883109", "F0805"),
+    "BSMD1812-050-15V": _part("BHFUSE", "C883139", "F1812"),
+    "BSMD1812-110-16V": _part("BHFUSE", "C883148", "F1812"),
+    "BSMD1812-400-16V": _part("BHFUSE", "C47263807", "F1812"),
+    # Semiconductors and modules
+    "74LVC1T45DW-7": _part("Diodes Incorporated", "C168855", "SC-70-6_L2.2-W1.3-P0.65-LS2.1-BR"),
+    "AO3401A": _part("Alpha & Omega Semicon", "C15127", "SOT-23_L2.9-W1.3-P1.90-LS2.4-BR"),
+    "BQ25185DLHR": _part("BQ25185DLHR", "C19725033", "WSON-10_L2.2-W2.0-P0.40-BL-EP_TI_DLH0010A"),
+    "ESP32-S3-WROOM-1-N16R8": _part("Espressif Systems", "C2913202", "WIRELM-SMD_ESP32-S3-WROOM-1"),
+    "ICS-43434": _part("TDK InvenSense", "C5656610", "MIC-SMD_6P-L3.5-W2.7-P0.90-BL"),
+    "LSM6DS3TR-C": _part("STMicroelectronics", "C967633", "LGA-14_L3.0-W2.5-P0.50-TL"),
+    "MAX17048G+T10": _part("Maxim Integrated", "C2682616", "TDFN-8_L2.0-W2.0-P0.50-BL-EP1.2"),
+    "MAX98357AETE+T": _part("ADI/MAXIM", "C910544", "TQFN-16_L3.0-W3.0-P0.50-BL-EP1.5"),
+    "SK6805-EC20": _part("OPSCO Optoelectronics", "C2890036", "LED-SMD_4P-L2.0-W2.0-BR"),
+    "TPS63020DSJR": _part("Texas Instruments", "C15483", "VSON-14_L4.0-W3.0-P0.50-BL-EP_TI_DSJ"),
+    "USBLC6-2SC6": _part("STMicroelectronics", "C7519", "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL"),
+    # Connectors and switches
+    "2.54-1*3P针": _part("BOOMELE", "C49257", "HDR-TH_3P-P2.54-V-M-1"),
+    "B2B-PH-K-S(LF)(SN)": _part("JST", "C131337", "CONN-TH_B2B-PH-K-S"),
+    "B3B-PH-K-S(LF)(SN)": _part("JST", "C131339", "CONN-TH_B3B-PH-K-S"),
+    "S2B-PH-K-S(LF)(SN)": _part("JST", "C173752", "CONN-TH_S2B-PH-K-S-LF-SN"),
+    "SM04B-SRSS-TB(LF)(SN)": _part("JST Sales America", "C160404", "CONN-SMD_4P-P1.00_SM04B-SRSS-TB-LF-SN"),
+    "HY2.0-4P-WT": _part("CAX", "C722729", "CONN-SMD_HY2.0-4P"),
+    "TYPE-C 16PIN 2MD(073)": _part("SHOU HAN", "C2765186", "USB-C-SMD_TYPE-C-6PIN-2MD-073"),
+    "MSK12C02": _part("SHOU HAN", "C431540", "SW-TH_MSK12C02"),
+    "SKRPACE010": _part("ALPSALPINE", "C139797", "KEY-SMD_4P-L4.2-W3.2-P2.20-LS4.6"),
+}

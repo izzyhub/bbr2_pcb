@@ -1,0 +1,41 @@
+"""Analog Devices MAX98357A I2S class-D mono amplifier, TQFN-16."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "MAX98357AETE+T"
+PART = PARTS[MPN]
+
+VDD = io(Power(voltage="2.5V to 5.5V"))
+GND = io(Ground)
+BCLK = io(Net)
+LRCLK = io(Net)
+DIN = io(Net)
+SD_MODE = io(Net)
+GAIN_SLOT = io(Net, optional=True)  # floating = 9 dB
+OUTP = io(Net)
+OUTN = io(Net)
+
+# The board ties the four N.C. pads together (isolated copper, no function).
+NC = Net()
+
+Component(
+    name="MAX98357A",
+    symbol=Symbol(library="MAX98357AETE+T.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VDD": VDD,
+        "GND": GND,
+        "EP": GND,
+        "BCLK": BCLK,
+        "LRCLK": LRCLK,
+        "DIN": DIN,
+        "~{SD_MODE}": SD_MODE,
+        "GAIN_SLOT": GAIN_SLOT,
+        "OUTP": OUTP,
+        "OUTN": OUTN,
+        "N.C.": NC,
+    },
+)

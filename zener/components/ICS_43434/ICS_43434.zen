@@ -1,0 +1,34 @@
+"""TDK InvenSense ICS-43434 24-bit I2S MEMS microphone, bottom port.
+
+The land pattern has a 0.6 mm sound hole (TDK minimum 0.5 mm). Place the part
+on the back of the board so the hole faces the dome grille.
+"""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "ICS-43434"
+PART = PARTS[MPN]
+
+VDD = io(Power(voltage="1.65V to 3.63V"))
+GND = io(Ground)
+SCK = io(Net)
+WS = io(Net)
+SD = io(Net)
+LR = io(Net)  # low = left slot
+
+Component(
+    name="ICS_43434",
+    symbol=Symbol(library="ICS-43434_C5656610.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VDD": VDD,
+        "GND": GND,
+        "SCK": SCK,
+        "WS": WS,
+        "SD": SD,
+        "LR": LR,
+    },
+)

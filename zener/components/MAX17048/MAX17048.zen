@@ -1,0 +1,37 @@
+"""Maxim MAX17048G+T10 1S LiPo fuel gauge, TDFN-8.
+
+This variant senses the cell on VDD. CELL is not internally connected.
+"""
+
+load("../../catalog.zen", "PARTS")
+load("@stdlib/interfaces.zen", "I2c")
+
+MPN = "MAX17048G+T10"
+PART = PARTS[MPN]
+
+VDD = io(Power(voltage="2.5V to 4.5V"))
+CELL = io(Power)
+GND = io(Ground)
+I2C = io(I2c)
+ALRT = io(Net)
+QSTRT = io(Net)
+
+Component(
+    name="MAX17048",
+    symbol=Symbol(library="MAX17048G+T10.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VDD": VDD,
+        "CELL": CELL,
+        "GND": GND,
+        "CTG": GND,
+        "EP": GND,
+        "SCL": I2C.SCL,
+        "SDA": I2C.SDA,
+        "~{ALRT}": ALRT,
+        "QSTRT": QSTRT,
+    },
+)

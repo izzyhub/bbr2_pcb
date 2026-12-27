@@ -1,0 +1,19 @@
+"""BHFUSE BSMD resettable fuse. Pass the MPN: it sets the hold current and size."""
+
+load("../../catalog.zen", "PARTS")
+
+mpn = config(str)
+PART = PARTS[mpn]
+
+P1 = io(Net)
+P2 = io(Net)
+
+Component(
+    name="PTC",
+    symbol=Symbol(library="PTC.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="F",
+    part=Part(mpn=mpn, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={"1": P1, "2": P2},
+)

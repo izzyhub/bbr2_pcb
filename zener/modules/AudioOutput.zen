@@ -1,0 +1,44 @@
+"""MAX98357A class-D amplifier (about 3 W into 4 ohm) and speaker connector.
+
+GAIN_SLOT floats for 9 dB. MUTE drives SD_MODE: high plays the left channel,
+low shuts the amp down between sounds. 3V3 logic is fine on a 5 V supply.
+"""
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Max98357a = Module("../components/MAX98357A/MAX98357A.zen")
+SpeakerConn = Module("../components/B2B_PH_K_S/B2B_PH_K_S.zen")
+
+V5 = io(Power(voltage="5V"))
+GND = io(Ground)
+BCLK = io(Net)
+LRCLK = io(Net)
+DIN = io(Net)
+MUTE = io(Net)
+
+AMP_BCLK = Net()
+AMP_LRCLK = Net()
+AMP_DIN = Net()
+OUTP = Net()
+OUTN = Net()
+
+Max98357a(
+    name="U1",
+    VDD=V5,
+    GND=GND,
+    BCLK=AMP_BCLK,
+    LRCLK=AMP_LRCLK,
+    DIN=AMP_DIN,
+    SD_MODE=MUTE,
+    OUTP=OUTP,
+    OUTN=OUTN,
+)
+SpeakerConn(name="CN1", P1=OUTP, P2=OUTN)
+
+# Source terminations for the 80 mm run: place at the ESP32 end.
+Resistor(name="R27", value="33 1%", package="0402", P1=BCLK, P2=AMP_BCLK)
+Resistor(name="R28", value="33 1%", package="0402", P1=LRCLK, P2=AMP_LRCLK)
+Resistor(name="R29", value="33 1%", package="0402", P1=DIN, P2=AMP_DIN)
+
+Capacitor(name="C1", value="10uF 10%", package="0805", P1=V5, P2=GND)
+Capacitor(name="C2", value="100nF 10%", package="0402", P1=V5, P2=GND)

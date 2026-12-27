@@ -1,0 +1,26 @@
+"""OPSCO SK6805-EC20 2x2 mm addressable RGB LED (WS2812 protocol)."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "SK6805-EC20"
+PART = PARTS[MPN]
+
+VDD = io(Power(voltage="3V to 5.5V"))
+GND = io(Ground)
+DIN = io(Net)
+DOUT = io(Net)
+
+Component(
+    name="SK6805_EC20",
+    symbol=Symbol(library="SK6805-EC20.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="LED",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VDD": VDD,
+        "GND": GND,
+        "DIN": DIN,
+        "DOUT": DOUT,
+    },
+)

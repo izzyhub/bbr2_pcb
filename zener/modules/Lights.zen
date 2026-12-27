@@ -1,0 +1,30 @@
+"""Two on-board SK6805 LEDs behind a 3V3-to-5V shifter, then a string connector.
+
+CN4: 1 = GND, 2 = DATA (5 V), 3 = +5V.
+"""
+
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Shifter = Module("../components/LVC1T45DW/LVC1T45DW.zen")
+Led = Module("../components/SK6805_EC20/SK6805_EC20.zen")
+StringConn = Module("../components/B3B_PH_K_S/B3B_PH_K_S.zen")
+
+V3V3 = io(Power(voltage="3.3V"))
+V5 = io(Power(voltage="5V"))
+GND = io(Ground)
+DATA = io(Net)
+
+DATA_5V = Net()
+DATA_LED2 = Net()
+DATA_OUT = Net()
+
+# DIR high drives A (3V3) to B (5V).
+Shifter(name="U4", VCCA=V3V3, VCCB=V5, GND=GND, A=DATA, B=DATA_5V, DIR=V3V3)
+Capacitor(name="C10", value="100nF 10%", package="0402", P1=V3V3, P2=GND)
+Capacitor(name="C11", value="100nF 10%", package="0402", P1=V5, P2=GND)
+
+Led(name="LED1", VDD=V5, GND=GND, DIN=DATA_5V, DOUT=DATA_LED2)
+Capacitor(name="C8", value="100nF 10%", package="0402", P1=V5, P2=GND)
+Led(name="LED2", VDD=V5, GND=GND, DIN=DATA_LED2, DOUT=DATA_OUT)
+Capacitor(name="C9", value="100nF 10%", package="0402", P1=V5, P2=GND)
+
+StringConn(name="CN4", P1=GND, P2=DATA_OUT, P3=V5)

@@ -1,0 +1,20 @@
+"""Hobby servo header: 1 = GND (dark wire), 2 = +5V, 3 = signal.
+
+The 220 ohm series resistor protects the GPIO if a plug goes in reversed and
+damps what the servo lead couples back.
+"""
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Header = Module("../components/PinHeader_1x3/PinHeader_1x3.zen")
+
+# Port number (1-6), used for the designators: H6-H11 and R30-R35.
+n = config(int)
+
+V5 = io(Power(voltage="5V"))
+GND = io(Ground)
+PWM = io(Net)
+
+SIG = Net()
+
+Header(name="H" + str(5 + n), P1=GND, P2=V5, P3=SIG)
+Resistor(name="R" + str(29 + n), value="220 1%", package="0402", P1=PWM, P2=SIG)

@@ -1,0 +1,22 @@
+"""JST S2B-PH-K-S 2-pin side-entry PH header."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "S2B-PH-K-S(LF)(SN)"
+PART = PARTS[MPN]
+
+P1 = io(Net)
+P2 = io(Net)
+
+Component(
+    name="S2B_PH_K_S",
+    symbol=Symbol(library="S2B-PH-K-S_LF_SN.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "1": P1,
+        "2": P2,
+    },
+)

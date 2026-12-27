@@ -1,0 +1,24 @@
+"""2.54 mm 1x3 through-hole pin header."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "2.54-1*3P针"
+PART = PARTS[MPN]
+
+P1 = io(Net)
+P2 = io(Net)
+P3 = io(Net)
+
+Component(
+    name="PinHeader_1x3",
+    symbol=Symbol(library="Header-Male-2.54_1x3.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="H",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "1": P1,
+        "2": P2,
+        "3": P3,
+    },
+)

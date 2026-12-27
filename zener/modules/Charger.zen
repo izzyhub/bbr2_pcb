@@ -1,0 +1,45 @@
+"""BQ25185 1S charger with power path, programmed for 497 mA and 4.20 V.
+
+CE_N is active low. The board drives it from the power switch so the cell only
+charges with the droid off. See docs/DESIGN.md before changing the resistors.
+"""
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Bq25185 = Module("../components/BQ25185/BQ25185.zen")
+
+VIN = io(Power(voltage="3V to 18V"))
+VSYS = io(Power(voltage="3.0V to 4.5V"))
+VBAT = io(Power(voltage="3.0V to 4.35V"))
+GND = io(Ground)
+CE_N = io(Net)
+STAT1 = io(Net)
+STAT2 = io(Net)
+TS_MR = io(Net)
+
+ISET = Net()
+ILIM_VSET = Net()
+
+Bq25185(
+    name="U7",
+    IN=VIN,
+    SYS=VSYS,
+    BAT=VBAT,
+    GND=GND,
+    CE_N=CE_N,
+    STAT1=STAT1,
+    STAT2=STAT2,
+    TS_MR=TS_MR,
+    ISET=ISET,
+    ILIM_VSET=ILIM_VSET,
+)
+
+# Charge current is 300 A*ohm / R.
+Resistor(name="R6", value="604 1%", package="0402", P1=ISET, P2=GND)
+# 18k selects a 500 mA input limit and 4.20 V regulation (datasheet table).
+Resistor(name="R8", value="18k 1%", package="0402", P1=ILIM_VSET, P2=GND)
+Resistor(name="R7", value="10k 1%", package="0402", P1=CE_N, P2=GND)
+
+Capacitor(name="C14", value="10uF 10%", package="0805", P1=VBAT, P2=GND)
+Capacitor(name="C15", value="10uF 10%", package="0805", P1=VIN, P2=GND)
+Capacitor(name="C16", value="10uF 10%", package="0805", P1=VSYS, P2=GND)

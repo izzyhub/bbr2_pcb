@@ -1,0 +1,22 @@
+"""cjiang FHD4020S-1R0MT 1 uH 3.5 A shielded inductor, 4x4 mm."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "FHD4020S-1R0MT"
+PART = PARTS[MPN]
+
+P1 = io(Net)
+P2 = io(Net)
+
+Component(
+    name="FHD4020S_1R0MT",
+    symbol=Symbol(library="FHD4020S-1R0MT.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="L",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "1": P1,
+        "2": P2,
+    },
+)

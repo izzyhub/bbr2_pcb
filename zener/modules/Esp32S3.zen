@@ -1,0 +1,48 @@
+"""ESP32-S3-WROOM-1 with decoupling, EN delay, and BOOT and RESET buttons.
+
+USB is the native USB on IO19/IO20. UART is the UART0 console. IO0 is taken by
+the BOOT button; every other GPIO is passed through as an optional io.
+"""
+
+load("@stdlib/interfaces.zen", "Uart", "Usb2")
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Wroom = Module("../components/ESP32_S3_WROOM_1/ESP32_S3_WROOM_1.zen")
+Button = Module("../components/SKRPACE010/SKRPACE010.zen")
+
+GPIOS = list(range(1, 19)) + [21] + list(range(35, 43)) + list(range(45, 49))
+
+V3V3 = io(Power(voltage="3.0V to 3.6V"))
+GND = io(Ground)
+USB = io(Usb2)
+UART = io(Uart)
+IO = {n: io("IO" + str(n), Net, optional=True) for n in GPIOS}
+
+EN = Net()
+BOOT = Net()
+
+Wroom(
+    name="U2",
+    V3V3=V3V3,
+    GND=GND,
+    EN=EN,
+    TXD0=UART.TX,
+    RXD0=UART.RX,
+    IO0=BOOT,
+    IO19=USB.D.N,
+    IO20=USB.D.P,
+    **{"IO" + str(n): IO[n] for n in GPIOS},
+)
+
+Capacitor(name="C3", value="10uF 10%", package="0805", P1=V3V3, P2=GND)
+Capacitor(name="C4", value="100nF 10%", package="0402", P1=V3V3, P2=GND)
+
+# Holding IO0 low during reset selects the download boot mode.
+Button(name="SW1", A=GND, B=BOOT)
+Resistor(name="R1", value="10k 1%", package="0402", P1=V3V3, P2=BOOT)
+
+# 10k and 1uF give EN the power-on delay Espressif recommends.
+Resistor(name="R2", value="10k 1%", package="0402", P1=V3V3, P2=EN)
+Capacitor(name="C5", value="1uF 10%", package="0402", P1=EN, P2=GND)
+Button(name="SW2", A=GND, B=EN)

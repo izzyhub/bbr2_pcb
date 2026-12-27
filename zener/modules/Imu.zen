@@ -1,0 +1,24 @@
+"""LSM6DS3TR-C IMU in I2C mode at 0x6A."""
+
+load("@stdlib/interfaces.zen", "I2c")
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Lsm6ds3 = Module("../components/LSM6DS3TR_C/LSM6DS3TR_C.zen")
+
+V3V3 = io(Power(voltage="3.3V"))
+GND = io(Ground)
+I2C = io(I2c)
+INT1 = io(Net)
+INT2 = io(Net)
+
+CS = Net()
+
+Lsm6ds3(name="U3", VDD=V3V3, VDDIO=V3V3, GND=GND, I2C=I2C, CS=CS, SA0=GND, INT1=INT1, INT2=INT2)
+
+Resistor(name="R3", value="10k 1%", package="0402", P1=CS, P2=V3V3)
+Resistor(name="R4", value="10k 1%", package="0402", P1=I2C.SCL, P2=V3V3)
+Resistor(name="R5", value="10k 1%", package="0402", P1=I2C.SDA, P2=V3V3)
+
+Capacitor(name="C6", value="100nF 10%", package="0402", P1=V3V3, P2=GND)
+Capacitor(name="C7", value="100nF 10%", package="0402", P1=V3V3, P2=GND)

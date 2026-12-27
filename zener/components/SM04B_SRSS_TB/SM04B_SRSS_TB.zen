@@ -1,0 +1,28 @@
+"""JST SM04B-SRSS-TB side-entry Qwiic connector. Pads 5 and 6 are the mechanical tabs."""
+
+load("../../catalog.zen", "PARTS")
+load("@stdlib/interfaces.zen", "I2c")
+
+MPN = "SM04B-SRSS-TB(LF)(SN)"
+PART = PARTS[MPN]
+
+VCC = io(Power)
+GND = io(Ground)
+I2C = io(I2c)
+
+Component(
+    name="SM04B_SRSS_TB",
+    symbol=Symbol(library="SM04B-SRSS-TB_LF_SN.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="CN",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "1": GND,
+        "2": VCC,
+        "3": I2C.SDA,
+        "4": I2C.SCL,
+        "5": GND,
+        "6": GND,
+    },
+)

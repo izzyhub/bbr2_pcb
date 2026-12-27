@@ -1,0 +1,19 @@
+"""ALPS Alpine SKRPACE010 4.2x3.2mm SMD tactile switch."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "SKRPACE010"
+PART = PARTS[MPN]
+
+A = io(Net)  # pins 1+2
+B = io(Net)  # pins 3+4
+
+Component(
+    name="SKRPACE010",
+    symbol=Symbol(library="SKRPACE010.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="SW",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={"1": A, "2": A, "3": B, "4": B},
+)

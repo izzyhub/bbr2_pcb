@@ -1,0 +1,39 @@
+"""TI BQ25185 1S linear charger with power path, WSON-10."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "BQ25185DLHR"
+PART = PARTS[MPN]
+
+IN = io(Power(voltage="3V to 18V"))
+SYS = io(Power)
+BAT = io(Power(voltage="1.8V to 4.4V"))
+GND = io(Ground)
+CE_N = io(Net)
+STAT1 = io(Net)
+STAT2 = io(Net)
+TS_MR = io(Net)
+ISET = io(Net)
+ILIM_VSET = io(Net)
+
+Component(
+    name="BQ25185",
+    symbol=Symbol(library="BQ25185DLHR.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "IN": IN,
+        "SYS": SYS,
+        "BAT": BAT,
+        "GND": GND,
+        "EP": GND,
+        "~{CE}": CE_N,
+        "STAT1": STAT1,
+        "STAT2": STAT2,
+        "TS/MR": TS_MR,
+        "ISET": ISET,
+        "ILIM/VSET": ILIM_VSET,
+    },
+)

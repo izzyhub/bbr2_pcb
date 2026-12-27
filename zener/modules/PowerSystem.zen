@@ -1,0 +1,144 @@
+"""1S LiPo power system.
+
+USB-C and an aux 5 V input (Qi receiver) are OR-ed into a BQ25185 charger with
+power path. VSYS feeds two buck-boosts: 3V3 logic and 5V audio. A slide switch
+drives both enables, the external body boost, and the charger's /CE, so the
+cell charges only while the droid is off.
+
+Servo and LED power is regulated, current limited and switched off-board, and
+enters on TP3/TP4. Its high-current battery loop stays off this PCB. Read
+docs/DESIGN.md before connecting a pack.
+"""
+
+load("@stdlib/interfaces.zen", "I2c")
+
+Resistor = Module("../components/Passives/Resistor.zen")
+BulkCap = Module("../components/RVT1V101M0607/RVT1V101M0607.zen")
+Ptc = Module("../components/Ptc/Ptc.zen")
+Pfet = Module("../components/AO3401A/AO3401A.zen")
+BatteryConn = Module("../components/S2B_PH_K_S/S2B_PH_K_S.zen")
+AuxConn = Module("../components/B2B_PH_K_S/B2B_PH_K_S.zen")
+SlideSwitch = Module("../components/MSK12C02/MSK12C02.zen")
+TestPoint = Module("../components/TestPoint/TestPoint.zen")
+Charger = Module("Charger.zen")
+FuelGauge = Module("FuelGauge.zen")
+BuckBoost = Module("BuckBoost.zen")
+
+VBUS = io(Power(voltage="4.5V to 5.5V"))
+V3V3 = io(Power(voltage="3.3V"))
+V3V3_EXT = io(Power(voltage="3.3V"))  # behind F2: expansion connectors
+V5_AUDIO = io(Power(voltage="5V"))  # unfused: audio amp only
+V5_SERVO = io(Power(voltage="5V"))  # external feed: servo headers and LEDs
+GND = io(Ground)
+I2C = io(I2c)
+CHG_STAT1 = io(Net)
+CHG_STAT2 = io(Net)
+GAUGE_ALERT = io(Net)
+
+VBAT = Power(voltage="3.0V to 4.35V")  # fused cell
+VSYS = Power(voltage="3.0V to 4.5V")
+
+# --- Battery input ---
+# U6 pin 1 = BAT+, pin 2 = GND. JST-PH packs ship in both polarities. The
+# P-FETs have their drains at the connector and gates on ground, so a reversed
+# pack leaves them off. Two in parallel keep the drop under 90 mV at 2 A.
+VCELL_RAW = Net()
+VCELL_PROT = Net()
+BatteryConn(name="U6", P1=VCELL_RAW, P2=GND)
+Pfet(name="Q3", D=VCELL_RAW, S=VCELL_PROT, G=GND)
+Pfet(name="Q4", D=VCELL_RAW, S=VCELL_PROT, G=GND)
+
+# 4 A hold, 8 A trip. Charger and gauge both sit downstream, so nothing
+# bypasses it. It cannot enforce the PH connector's 2 A rating.
+Ptc(name="F4", mpn="BSMD1812-400-16V", P1=VCELL_PROT, P2=VBAT)
+
+# --- Charge input OR-ing ---
+# Each P-FET's gate sits on the other source: with one source present its FET
+# is fully on and the other blocks back-feed. With both present the body
+# diodes share. Vgs is limited to +/-12 V, so keep aux at or below 12 V.
+VAUX_CONN = Net()
+VAUX = Net()
+CHG_IN = Power(voltage="4.5V to 5.5V")
+AuxConn(name="CN5", P1=GND, P2=VAUX_CONN)
+Ptc(name="F3", mpn="BSMD1812-110-16V", P1=VAUX_CONN, P2=VAUX)
+Pfet(name="Q1", D=VAUX, S=CHG_IN, G=VBUS)
+Pfet(name="Q2", D=VBUS, S=CHG_IN, G=VAUX)
+
+# Hold an absent source low so the other FET turns on.
+Resistor(name="R21", value="10k 1%", package="0402", P1=VBUS, P2=GND)
+Resistor(name="R36", value="10k 1%", package="0402", P1=VAUX, P2=GND)
+
+# --- Power switch ---
+# SW4 pin 2 = pole, pin 3 = VSYS (on), pin 1 = GND (off). R26 keeps the node
+# low while the slider is between contacts. Check the ON side with a meter.
+PWR_EN = Net()
+SlideSwitch(name="SW4", THROW1=GND, POLE=PWR_EN, THROW2=VSYS, FRAME=GND)
+Resistor(name="R26", value="100k 1%", package="0402", P1=PWR_EN, P2=GND)
+
+# Enable wire to the body boost. 1k limits a pinched wire to a few mA.
+BOOST_EN = Net()
+Resistor(name="R37", value="1k 1%", package="0402", P1=PWR_EN, P2=BOOST_EN)
+TestPoint(name="TP5", P1=BOOST_EN)
+
+# --- Charger ---
+# TP1/TP2 take a 10k NTC (B25/85 = 3435 K) bonded to the cell. It is
+# mandatory: no parallel resistor, no board-temperature stand-in.
+NTC = Net()
+Charger(
+    name="CHARGER",
+    VIN=CHG_IN,
+    VSYS=VSYS,
+    VBAT=VBAT,
+    GND=GND,
+    CE_N=PWR_EN,
+    STAT1=CHG_STAT1,
+    STAT2=CHG_STAT2,
+    TS_MR=NTC,
+)
+TestPoint(name="TP1", P1=NTC)
+TestPoint(name="TP2", P1=GND)
+
+# STAT pins are open drain. Pull them to 3V3, never to VSYS.
+Resistor(name="R19", value="10k 1%", package="0402", P1=V3V3, P2=CHG_STAT1)
+Resistor(name="R20", value="10k 1%", package="0402", P1=V3V3, P2=CHG_STAT2)
+
+FuelGauge(name="GAUGE", VBAT=VBAT, V3V3=V3V3, GND=GND, I2C=I2C, ALERT=GAUGE_ALERT)
+
+# --- Rails ---
+BuckBoost(
+    name="CONV_3V3",
+    u=8,
+    l=1,
+    first_c=17,
+    first_r=9,
+    r_top="107k 1%",
+    r_bottom="19.1k 1%",
+    VIN=VSYS,
+    VOUT=V3V3,
+    GND=GND,
+    EN=PWR_EN,
+)
+BuckBoost(
+    name="CONV_5V",
+    u=9,
+    l=2,
+    first_c=24,
+    first_r=12,
+    r_top="102k 1%",
+    r_bottom="11.3k 1%",
+    VIN=VSYS,
+    VOUT=V5_AUDIO,
+    GND=GND,
+    EN=PWR_EN,
+)
+
+# --- Branches that leave the board ---
+# 500 mA hold. Allow for 364 mV drop at 260 mA and its 1.4 ohm R1max.
+Ptc(name="F2", mpn="BSMD1812-050-15V", P1=V3V3, P2=V3V3_EXT)
+
+TestPoint(name="TP3", size="3.0/1.5", P1=V5_SERVO)
+TestPoint(name="TP4", size="3.0/1.5", P1=GND)
+
+# Servo stall transients: keep beside the headers.
+BulkCap(name="C12", POS=V5_SERVO, NEG=GND)
+BulkCap(name="C13", POS=V5_SERVO, NEG=GND)

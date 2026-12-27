@@ -1,0 +1,31 @@
+"""USB-C receptacle: 5 V sink with ESD protection and a 500 mA resettable fuse.
+
+VBUS is the fused side. Everything on the board hangs off it.
+"""
+
+load("@stdlib/interfaces.zen", "Usb2")
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Receptacle = Module("../components/TYPE_C_16PIN_2MD_073/TYPE_C_16PIN_2MD_073.zen")
+Esd = Module("../components/USBLC6_2SC6/USBLC6_2SC6.zen")
+Ptc = Module("../components/Ptc/Ptc.zen")
+
+VBUS = io(Power(voltage="4.5V to 5.5V"))
+GND = io(Ground)
+USB = io(Usb2)
+
+VBUS_CONN = Power(voltage="4.5V to 5.5V")
+CC1 = Net()
+CC2 = Net()
+
+Receptacle(name="USB1", VBUS=VBUS_CONN, GND=GND, USB=USB, CC1=CC1, CC2=CC2)
+
+# Each CC pin needs its own 5.1k Rd to be recognised as a sink.
+Resistor(name="R22", value="5.1k 1%", package="0402", P1=CC1, P2=GND)
+Resistor(name="R23", value="5.1k 1%", package="0402", P1=CC2, P2=GND)
+
+# 500 mA hold, 1 A trip.
+Ptc(name="F1", mpn="BSMD0805-050-15V", P1=VBUS_CONN, P2=VBUS)
+Esd(name="D3", VBUS=VBUS, GND=GND, USB=USB)
+Capacitor(name="C33", value="100nF 10%", package="0402", P1=VBUS, P2=GND)

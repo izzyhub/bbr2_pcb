@@ -1,0 +1,30 @@
+"""Diodes Inc 74LVC1T45DW-7 single-bit level translator, SOT-363. DIR high = A to B."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "74LVC1T45DW-7"
+PART = PARTS[MPN]
+
+VCCA = io(Power(voltage="1.65V to 5.5V"))
+VCCB = io(Power(voltage="1.65V to 5.5V"))
+GND = io(Ground)
+A = io(Net)
+B = io(Net)
+DIR = io(Net)
+
+Component(
+    name="LVC1T45DW",
+    symbol=Symbol(library="74LVC1T45DW-7.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VCCA": VCCA,
+        "VCCB": VCCB,
+        "GND": GND,
+        "A": A,
+        "B": B,
+        "DIR": DIR,
+    },
+)

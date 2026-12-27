@@ -1,0 +1,20 @@
+"""Bare plated wire pad. No part is ordered or placed."""
+
+# Land patterns by pad diameter / drill in mm.
+SIZES = {
+    "1.5/0.7": "TestPoint_THTPad_D1.5mm_Drill_0.7mm",
+    "3.0/1.5": "TestPoint_THTPad_D3.0mm_Drill_1.5mm",
+}
+
+size = config(str, default="1.5/0.7")
+P1 = io(Net)
+
+Component(
+    name="TP",
+    symbol=Symbol(library=SIZES[size] + ".kicad_sym"),
+    footprint=File(SIZES[size] + ".kicad_mod"),
+    prefix="TP",
+    skip_bom=True,
+    skip_pos=True,
+    pins={"contact": P1},
+)

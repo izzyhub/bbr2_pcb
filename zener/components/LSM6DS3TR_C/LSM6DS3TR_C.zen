@@ -1,0 +1,40 @@
+"""ST LSM6DS3TR-C 6-axis IMU, LGA-14."""
+
+load("../../catalog.zen", "PARTS")
+load("@stdlib/interfaces.zen", "I2c")
+
+MPN = "LSM6DS3TR-C"
+PART = PARTS[MPN]
+
+VDD = io(Power(voltage="1.71V to 3.6V"))
+VDDIO = io(Power(voltage="1.62V to 3.6V"))
+GND = io(Ground)
+I2C = io(I2c)
+CS = io(Net)  # high = I2C mode
+SA0 = io(Net)  # low = address 0x6A
+INT1 = io(Net, optional=True)
+INT2 = io(Net, optional=True)
+SDX = io(Net, optional=True)
+SCX = io(Net, optional=True)
+
+Component(
+    name="LSM6DS3TR_C",
+    symbol=Symbol(library="LSM6DS3TR-C.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="U",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "VDD": VDD,
+        "VDDIO": VDDIO,
+        "GND": GND,
+        "SCL": I2C.SCL,
+        "SDA": I2C.SDA,
+        "CS": CS,
+        "SDO/SA0": SA0,
+        "INT1": INT1,
+        "INT2": INT2,
+        "SDx": SDX,
+        "SCx": SCX,
+    },
+)

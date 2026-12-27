@@ -1,0 +1,155 @@
+"""
+BB-R2 brain board: ESP32-S3 droid controller with audio in and out, IMU, six
+servo outputs, addressable lights, Grove and Qwiic expansion, and a 1S LiPo
+power system with USB-C and Qi charging.
+
+The GPIO map and the reasons behind the circuit live in ../docs/DESIGN.md.
+Keep them in sync.
+"""
+
+load("@stdlib/board.zen", "BoardConfig", "Constraints", "Copper", "DesignRules", "Holes", "NetClass", "Silkscreen")
+load("@stdlib/interfaces.zen", "I2c", "Uart", "Usb2")
+
+PowerSystem = Module("modules/PowerSystem.zen")
+UsbC = Module("modules/UsbC.zen")
+Esp32S3 = Module("modules/Esp32S3.zen")
+MicInput = Module("modules/MicInput.zen")
+AudioOutput = Module("modules/AudioOutput.zen")
+Imu = Module("modules/Imu.zen")
+ServoPort = Module("modules/ServoPort.zen")
+Lights = Module("modules/Lights.zen")
+Resistor = Module("components/Passives/Resistor.zen")
+Button = Module("components/SKRPACE010/SKRPACE010.zen")
+Grove = Module("components/HY2_0_4P/HY2_0_4P.zen")
+Qwiic = Module("components/SM04B_SRSS_TB/SM04B_SRSS_TB.zen")
+Header = Module("components/PinHeader_1x3/PinHeader_1x3.zen")
+MountingHole = Module("components/MountingHole/MountingHole.zen")
+
+# --- Rails ---
+VBUS = Power(voltage="4.5V to 5.5V")  # USB, after F1
+V3V3 = Power(voltage="3.3V")  # MCU, mic, IMU, gauge pull-ups
+V3V3_EXT = Power(voltage="3.3V")  # behind F2: Grove and Qwiic
+V5_AUDIO = Power(voltage="5V")  # amp only
+V5_SERVO = Power(voltage="5V")  # external feed: servos and LEDs
+GND = Ground()
+
+# --- Buses and signals ---
+USB = Usb2()
+I2C = I2c()
+UART0 = Uart()
+MIC_SCK = Net()
+MIC_WS = Net()
+MIC_SD = Net()
+AMP_BCLK = Net()
+AMP_LRCLK = Net()
+AMP_DIN = Net()
+AMP_MUTE = Net()
+LED_DATA = Net()
+IMU_INT1 = Net()
+IMU_INT2 = Net()
+CHG_STAT1 = Net()
+CHG_STAT2 = Net()
+GAUGE_ALERT = Net()
+GROVE_TX = Net()
+GROVE_RX = Net()
+USER_BUTTON = Net()
+SERVO_PWM = [Net("SERVO%d_PWM" % n) for n in range(1, 7)]
+
+# --- Power ---
+UsbC(name="USB_IN", VBUS=VBUS, GND=GND, USB=USB)
+PowerSystem(
+    name="POWER",
+    VBUS=VBUS,
+    V3V3=V3V3,
+    V3V3_EXT=V3V3_EXT,
+    V5_AUDIO=V5_AUDIO,
+    V5_SERVO=V5_SERVO,
+    GND=GND,
+    I2C=I2C,
+    CHG_STAT1=CHG_STAT1,
+    CHG_STAT2=CHG_STAT2,
+    GAUGE_ALERT=GAUGE_ALERT,
+)
+
+# --- Brain ---
+# IO35-IO37 belong to the octal PSRAM. IO45-IO48 are spare.
+Esp32S3(
+    name="MCU",
+    V3V3=V3V3,
+    GND=GND,
+    USB=USB,
+    UART=UART0,
+    IO1=GROVE_TX,
+    IO2=GROVE_RX,
+    IO3=GAUGE_ALERT,
+    IO4=SERVO_PWM[0],
+    IO5=SERVO_PWM[1],
+    IO6=SERVO_PWM[2],
+    IO7=SERVO_PWM[3],
+    IO8=I2C.SDA,
+    IO9=I2C.SCL,
+    IO10=IMU_INT1,
+    IO11=IMU_INT2,
+    IO12=CHG_STAT1,
+    IO13=CHG_STAT2,
+    IO14=USER_BUTTON,
+    IO15=SERVO_PWM[4],
+    IO16=SERVO_PWM[5],
+    IO17=AMP_BCLK,
+    IO18=AMP_LRCLK,
+    IO21=AMP_DIN,
+    IO38=AMP_MUTE,
+    IO39=LED_DATA,
+    IO40=MIC_SD,
+    IO41=MIC_SCK,
+    IO42=MIC_WS,
+)
+
+# --- Senses, voice and motion ---
+MicInput(name="MIC", V3V3=V3V3, GND=GND, SCK=MIC_SCK, WS=MIC_WS, SD=MIC_SD)
+AudioOutput(name="AUDIO", V5=V5_AUDIO, GND=GND, BCLK=AMP_BCLK, LRCLK=AMP_LRCLK, DIN=AMP_DIN, MUTE=AMP_MUTE)
+Imu(name="IMU", V3V3=V3V3, GND=GND, I2C=I2C, INT1=IMU_INT1, INT2=IMU_INT2)
+Lights(name="LIGHTS", V3V3=V3V3, V5=V5_SERVO, GND=GND, DATA=LED_DATA)
+for n in range(1, 7):
+    ServoPort(name="SERVO%d" % n, n=n, V5=V5_SERVO, GND=GND, PWM=SERVO_PWM[n - 1])
+
+# --- Expansion ---
+# Grove I2C (Vision AI V2): 1 = SCL, 2 = SDA, 3 = 3V3, 4 = GND.
+Grove(name="CN2", P1=I2C.SCL, P2=I2C.SDA, P3=V3V3_EXT, P4=GND, TAB=GND)
+# Grove UART (mmWave): 1 = ESP RX, 2 = ESP TX, 3 = 3V3, 4 = GND.
+Grove(name="CN3", P1=GROVE_RX, P2=GROVE_TX, P3=V3V3_EXT, P4=GND, TAB=GND)
+Qwiic(name="CN6", VCC=V3V3_EXT, GND=GND, I2C=I2C)
+
+# --- Human interface ---
+Button(name="SW3", A=GND, B=USER_BUTTON)
+Resistor(name="R24", value="10k 1%", package="0402", P1=V3V3, P2=USER_BUTTON)
+# UART0 console: 1 = GND, 2 = TX0, 3 = RX0.
+Header(name="H1", P1=GND, P2=UART0.TX, P3=UART0.RX)
+
+for n in range(2, 5):
+    MountingHole(name="H%d" % n, P1=GND)
+
+# Same rules as the original KiCad project.
+_COMMON = {"clearance": 0.2, "via_diameter": 0.6, "via_drill": 0.3, "diff_pair_width": 0.2, "diff_pair_gap": 0.25}
+rules = DesignRules(
+    constraints=Constraints(
+        copper=Copper(
+            minimum_clearance=0.0,
+            minimum_track_width=0.0,
+            minimum_connection_width=0.0,
+            minimum_annular_width=0.1,
+            minimum_via_diameter=0.5,
+            copper_to_hole_clearance=0.25,
+            copper_to_edge_clearance=0.5,
+        ),
+        holes=Holes(minimum_through_hole=0.3, hole_to_hole_clearance=0.25),
+        silkscreen=Silkscreen(minimum_item_clearance=0.0, minimum_text_height=0.8),
+    ),
+    netclasses=[
+        NetClass(name="Default", track_width=0.2, **_COMMON),
+        NetClass(name="Power", track_width=0.5, priority=2, **_COMMON),
+        NetClass(name="buck boost", track_width=1.0, priority=1, **_COMMON),
+        NetClass(name="Power (1.5mm)", track_width=1.5, priority=0, **_COMMON),
+    ],
+)
+Board(name="BBR2", layers=2, config=BoardConfig(design_rules=rules), path="layout/BBR2")

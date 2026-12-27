@@ -16,7 +16,13 @@ registry outage.
 
 Created by Izzy <izzy@izzyhub.com>
 
-## Building
+## Zener version
+
+[`zener/`](zener/README.md) holds the same board ported from atopile to Zener.
+It builds offline with `python zener/tools/build.py` and uses KiCad 10. The
+two layouts are separate files, so route new changes in only one of them.
+
+## Building with atopile
 
 Use atopile 0.15.7 and KiCad 9 with its Python bindings. Save and close
 the PCB editor before regenerating the layout. The project expects a

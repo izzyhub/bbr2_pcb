@@ -1,0 +1,26 @@
+"""SHOU HAN MSK12C02 SPDT slide switch. Pin 2 is the pole, pin 4 the frame."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "MSK12C02"
+PART = PARTS[MPN]
+
+THROW1 = io(Net)
+POLE = io(Net)
+THROW2 = io(Net)
+FRAME = io(Ground)
+
+Component(
+    name="MSK12C02",
+    symbol=Symbol(library="MSK12C02.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="SW",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "1": THROW1,
+        "2": POLE,
+        "3": THROW2,
+        "4": FRAME,
+    },
+)

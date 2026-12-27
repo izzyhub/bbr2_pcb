@@ -1,0 +1,29 @@
+"""MAX17048 fuel gauge (I2C 0x36) on the fused cell.
+
+VDD is the sense input, so it must sit on the cell and never on 3V3. The bus
+and alert pull-ups use the switched 3V3 rail.
+"""
+
+load("@stdlib/interfaces.zen", "I2c")
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Max17048 = Module("../components/MAX17048/MAX17048.zen")
+
+VBAT = io(Power(voltage="3.0V to 4.35V"))
+V3V3 = io(Power(voltage="3.3V"))
+GND = io(Ground)
+I2C = io(I2c)
+ALERT = io(Net)
+
+QSTRT = Net()
+
+Max17048(name="U10", VDD=VBAT, CELL=VBAT, GND=GND, I2C=I2C, ALRT=ALERT, QSTRT=QSTRT)
+
+Resistor(name="R18", value="10k 1%", package="0402", P1=QSTRT, P2=GND)
+Resistor(name="R15", value="10k 1%", package="0402", P1=ALERT, P2=V3V3)
+Resistor(name="R16", value="10k 1%", package="0402", P1=V3V3, P2=I2C.SCL)
+Resistor(name="R17", value="10k 1%", package="0402", P1=V3V3, P2=I2C.SDA)
+
+Capacitor(name="C31", value="1uF 10%", package="0402", P1=VBAT, P2=GND)
+Capacitor(name="C32", value="100nF 10%", package="0402", P1=VBAT, P2=GND)

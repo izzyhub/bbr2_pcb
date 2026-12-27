@@ -1,0 +1,29 @@
+"""CAX HY2.0-4P-WT SMD Grove connector. Pads 5 and 6 are the mechanical tabs."""
+
+load("../../catalog.zen", "PARTS")
+
+MPN = "HY2.0-4P-WT"
+PART = PARTS[MPN]
+
+P1 = io(Net)
+P2 = io(Net)
+P3 = io(Net)
+P4 = io(Net)
+TAB = io(Ground)
+
+Component(
+    name="HY2_0_4P",
+    symbol=Symbol(library="HY2.0-4P-WT.kicad_sym"),
+    footprint=File(PART["footprint"] + ".kicad_mod"),
+    prefix="CN",
+    part=Part(mpn=MPN, manufacturer=PART["manufacturer"]),
+    properties={"LCSC": PART["lcsc"]},
+    pins={
+        "1": P1,
+        "2": P2,
+        "3": P3,
+        "4": P4,
+        "5": TAB,
+        "6": TAB,
+    },
+)

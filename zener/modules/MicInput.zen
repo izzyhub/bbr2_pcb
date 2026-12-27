@@ -1,0 +1,17 @@
+"""ICS-43434 I2S microphone on the left slot, with decoupling and SD pulldown."""
+
+Resistor = Module("../components/Passives/Resistor.zen")
+Capacitor = Module("../components/Passives/Capacitor.zen")
+Ics43434 = Module("../components/ICS_43434/ICS_43434.zen")
+
+V3V3 = io(Power(voltage="3.3V"))
+GND = io(Ground)
+SCK = io(Net)
+WS = io(Net)
+SD = io(Net)
+
+Ics43434(name="U5", VDD=V3V3, GND=GND, SCK=SCK, WS=WS, SD=SD, LR=GND)
+Capacitor(name="C34", value="100nF 10%", package="0402", P1=V3V3, P2=GND)
+
+# Keeps the data line defined while the bus is tri-stated.
+Resistor(name="R25", value="100k 1%", package="0402", P1=SD, P2=GND)

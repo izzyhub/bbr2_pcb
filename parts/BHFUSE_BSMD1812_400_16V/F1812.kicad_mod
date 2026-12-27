@@ -1,0 +1,162 @@
+(footprint "BHFUSE_BSMD1812_400_16V:F1812"
+	(version 20241229)
+	(generator "faebryk_convert")
+	(generator_version "v5")
+	(layer "F.Cu")
+	(tedit "5DC5F6A4")
+	(uuid "e898d266-59d8-4322-aa3f-43ee62b4da51")
+	(property "Reference" "REF**"
+		(at 0 -4)
+		(layer "F.SilkS")
+		(uuid "a1706b71-66f9-4f16-94dd-124e8afb296c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "F1812"
+		(at 0 4)
+		(layer "F.Fab")
+		(uuid "fb1c3968-35d3-4e78-8da2-c98bf6cd1339")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_circle
+		(center -2.28 1.62)
+		(end -2.25 1.62)
+		(stroke
+			(width 0.06)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(locked no)
+		(uuid "4f06a076-81cc-4b86-a565-bed396117ebf")
+	)
+	(fp_line
+		(start -2.79 -1.8)
+		(end -2.79 1.76)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(layers "F.SilkS")
+		(locked no)
+		(uuid "7847e386-18b3-4778-b19a-868dda5bb310")
+	)
+	(fp_line
+		(start 2.79 -1.78)
+		(end 2.79 1.78)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(layers "F.SilkS")
+		(locked no)
+		(uuid "113f804b-960b-4ebf-a7e7-e8046822c68b")
+	)
+	(fp_line
+		(start -1.27 2.03)
+		(end -2.54 2.03)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(layers "F.SilkS")
+		(locked no)
+		(uuid "3d9c7b08-76cc-4674-b218-a81b2a1adf61")
+	)
+	(fp_line
+		(start 1.27 2.03)
+		(end 2.54 2.03)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(layers "F.SilkS")
+		(locked no)
+		(uuid "ef4fa8e0-e027-4383-84a4-8f83ec4fc58f")
+	)
+	(fp_line
+		(start -2.54 -2.03)
+		(end -1.23 -2.03)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(layers "F.SilkS")
+		(locked no)
+		(uuid "ae3166d2-d667-492f-acdd-6769ae3e5387")
+	)
+	(fp_line
+		(start 2.54 -2.03)
+		(end 1.27 -2.03)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(layers "F.SilkS")
+		(locked no)
+		(uuid "68a51311-0c65-4ae3-8253-a60d5d913dbc")
+	)
+	(fp_arc
+		(start 0 0.63)
+		(mid 0.265565 0.3072744)
+		(end -0.005366 -0.0109597)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(locked no)
+		(uuid "919dbee9-da0e-40eb-9f31-6997cc96d3da")
+	)
+	(fp_arc
+		(start 0 -0.63)
+		(mid -0.265565 -0.3072744)
+		(end 0.005366 0.0109597)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(locked no)
+		(uuid "dee42d36-4cf1-4e4d-bc35-34958865ce27")
+	)
+	(pad "2" smd rect
+		(at 1.85 0 0)
+		(size 1.41 3.5)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "035d5491-de04-4ba1-93ea-6a32908991d0")
+	)
+	(pad "1" smd rect
+		(at -1.85 0 0)
+		(size 1.41 3.5)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "ebbb94b9-bd37-47b7-9e9c-2a9da26b2192")
+	)
+	(model "${KIPRJMOD}/../../parts/BHFUSE_BSMD1812_400_16V/F1812_L4.5-W3.2-H1.0.step"
+		(offset
+			(xyz -12.94 11.05 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+	(embedded_fonts no)
+)

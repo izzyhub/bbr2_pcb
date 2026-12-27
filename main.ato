@@ -34,10 +34,20 @@ module App:
     # Power
     # ------------------------------------------------------------------
     power_sys = new PowerSystem
+
     power_3v3 = new ElectricPower
+    """3V3, unfused: MCU, mic, IMU, gauge pull-ups"""
     power_5v = new ElectricPower
+    """5V, unfused: audio amp only, so no fuse sits in the amp's supply"""
+    power_5v_servo = new ElectricPower
+    """Externally protected 5V: servo headers + LED string (leaves the board)"""
+    power_3v3_ext = new ElectricPower
+    """3V3 behind a 500mA PTC: Grove + Qwiic ports (leave the board)"""
+
     power_3v3 ~ power_sys.power_3v3
     power_5v ~ power_sys.power_5v
+    power_5v_servo ~ power_sys.power_5v_servo
+    power_3v3_ext ~ power_sys.power_3v3_ext
 
     # ------------------------------------------------------------------
     # Brain
@@ -47,6 +57,9 @@ module App:
 
     # USB-C: native USB for programming/logs + charge input
     usb_conn = new USB2_0TypeCHorizontalConnector
+    # The inherited loop previously left Rd unconstrained in the build report.
+    usb_conn.cc_resistors[0].resistance = 5.1kohm +/- 1%
+    usb_conn.cc_resistors[1].resistance = 5.1kohm +/- 1%
     usb_conn.usb ~ esp32.usb
     power_sys.power_usb ~ usb_conn.usb.usb_if.buspower
 
@@ -76,7 +89,7 @@ module App:
     # Motion + feeling
     # ------------------------------------------------------------------
     servos = new ServoBank
-    servos.power ~ power_5v
+    servos.power ~ power_5v_servo
     esp32.io[4].line ~ servos.pwm_inputs[0].line
     esp32.io[5].line ~ servos.pwm_inputs[1].line
     esp32.io[6].line ~ servos.pwm_inputs[2].line
@@ -95,24 +108,30 @@ module App:
     # ------------------------------------------------------------------
     lights = new Lights
     lights.power_3v3 ~ power_3v3
-    lights.power_5v ~ power_5v
+    lights.power_5v ~ power_5v_servo
     lights.data_in.line ~ esp32.io[39].line
 
     # ------------------------------------------------------------------
     # Expansion: camera, mmWave, Qwiic
     # ------------------------------------------------------------------
+    # NB: connect .line only, never the whole I2C/ElectricLogic bundle — a
+    # bundle connect also merges .reference, which would short out the
+    # expansion PTC (both its pins land on the same net). Same reason the
+    # servo and LED hookups below use .line.
     grove_i2c = new GroveI2CPort
-    grove_i2c.power ~ power_3v3
-    grove_i2c.i2c ~ esp32.i2c
+    grove_i2c.power ~ power_3v3_ext
+    grove_i2c.i2c.sda.line ~ esp32.i2c.sda.line
+    grove_i2c.i2c.scl.line ~ esp32.i2c.scl.line
 
     grove_uart = new GroveUARTPort
-    grove_uart.power ~ power_3v3
-    esp32.io[1] ~ grove_uart.tx
-    esp32.io[2] ~ grove_uart.rx
+    grove_uart.power ~ power_3v3_ext
+    esp32.io[1].line ~ grove_uart.tx.line
+    esp32.io[2].line ~ grove_uart.rx.line
 
     qwiic = new QwiicHorizontal
-    qwiic.power ~ power_3v3
-    qwiic.i2c ~ esp32.i2c
+    qwiic.power ~ power_3v3_ext
+    qwiic.i2c.sda.line ~ esp32.i2c.sda.line
+    qwiic.i2c.scl.line ~ esp32.i2c.scl.line
 
     # ------------------------------------------------------------------
     # Human interface / bringup

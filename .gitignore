@@ -30,6 +30,7 @@ fp-info-cache
 # Exported BOM files
 *.xml
 *.csv
+!docs/harness.csv
 
 # Python
 # ------
@@ -194,3 +195,5 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
+
+examples

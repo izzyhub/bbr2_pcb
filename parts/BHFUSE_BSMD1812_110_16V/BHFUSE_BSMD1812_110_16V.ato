@@ -1,0 +1,17 @@
+import has_designator_prefix
+import has_part_picked
+import is_atomic_part
+import is_auto_generated
+
+component BHFUSE_BSMD1812_110_16V_package:
+    # This trait marks this file as auto-generated
+    # If you want to manually change it, remove the trait
+    trait is_auto_generated<system="ato_part", source="easyeda:C883148", date="2026-08-31T00:08:49.219138+00:00", checksum="1950497daa4222f91dc6eaf55525c026ef4430b099440f1c267d906a4a18f957">
+
+    trait is_atomic_part<manufacturer="BHFUSE", partnumber="BSMD1812-110-16V", footprint="F1812.kicad_mod", symbol="BSMD1812-110-16V.kicad_sym", model="F1812_L4.5-W3.2-H1.0.step">
+    trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C883148", manufacturer="BHFUSE", partno="BSMD1812-110-16V">
+    trait has_designator_prefix<prefix="F">
+
+    # pins
+    pin 2
+    pin 1

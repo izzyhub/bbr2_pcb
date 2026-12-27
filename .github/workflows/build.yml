@@ -1,26 +1,41 @@
-
+name: Verify BB-R2
 on: [push, pull_request]
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-
-      - uses: atopile/setup-atopile@main
-
-      - run: ato sync
-      - run: ato build --frozen
-        id: build
-        continue-on-error: true
-
-      - name: Upload Combined Artifacts
-        uses: actions/upload-artifact@v4
         with:
-          name: build
-          path: build
-
-      - name: Check build status
-        if: steps.build.outcome == 'failure'
-        run: exit 1
+          path: bbr2_pcb
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: atopile/packages
+          ref: 38e6b64baece2ec1dcaffbfa1715763b06d3e597
+          path: atopile-packages
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install KiCad and atopile
+        run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-9.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+          python -m pip install atopile==0.15.7
+      - name: Rebuild and check power, BOM and routing
+        working-directory: bbr2_pcb
+        run: |
+          ato sync
+          python tools/build_board.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification
+          path: |
+            bbr2_pcb/build/*.rpt
+            bbr2_pcb/build/builds/default/default.bom.csv

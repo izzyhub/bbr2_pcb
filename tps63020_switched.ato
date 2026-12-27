@@ -1,0 +1,99 @@
+#pragma experiment("BRIDGE_CONNECT")
+#pragma experiment("FOR_LOOP")
+#pragma experiment("TRAITS")
+
+import Capacitor
+import Resistor
+import Inductor
+import ElectricPower
+import ElectricLogic
+import ElectricSignal
+import has_single_electric_reference
+import AdjustableRegulator
+
+from "atopile/ti-tps63020/parts/Texas_Instruments_TPS63020DSJR/Texas_Instruments_TPS63020DSJR.ato" import Texas_Instruments_TPS63020DSJR_package
+
+
+module TPS63020_switched from AdjustableRegulator:
+    """
+    TI TPS63020 buck-boost, same circuit as the atopile `ti-tps63020`
+    package driver except that EN is brought out as `enable` instead of
+    being tied to VINA. Drive it from the power switch (or a GPIO):
+    high = converter runs, low = converter off (~µA, output discharged).
+
+    PS/SYNC stays tied high (forced PWM) exactly like the upstream driver.
+    Passive values are identical so the picker lands on the same parts.
+    """
+
+    # --- Package ---
+    package = new Texas_Instruments_TPS63020DSJR_package
+
+    # --- Parameters ---
+    assert reference_voltage within 0.500V +/- 1%
+    assert power_in.voltage within 1.8V to 5.5V
+    assert power_out.voltage within 1.2V to 5.5V
+
+    # --- External enable ---
+    enable = new ElectricLogic
+    """EN pin: > 1.2V on, < 0.4V off. Referenced to power_in."""
+    enable.reference ~ power_in
+
+    # --- Internal interfaces ---
+    _inductor_1 = new ElectricSignal
+    _inductor_2 = new ElectricSignal
+    _power_in_a = new ElectricPower
+    _sync = new ElectricSignal
+    _power_good = new ElectricSignal
+
+    # --- Components ---
+    power_good_resistor = new Resistor
+    power_good_resistor.resistance = 1Mohm +/- 5%
+    power_good_resistor.package = "R0402"
+    _power_good.line ~> power_good_resistor ~> power_out.hv
+
+    input_decoupling_capacitor = new Capacitor[2]
+    for cap in input_decoupling_capacitor:
+        cap.capacitance = 10uF +/- 20%
+        cap.package = "C0805"
+        power_in.hv ~> cap ~> power_in.lv
+
+    output_decoupling_capacitor = new Capacitor[4]
+    for cap in output_decoupling_capacitor:
+        cap.capacitance = 22uF +/- 20%
+        cap.package = "C0805"
+        power_out.hv ~> cap ~> power_out.lv
+
+    power_in_a_capacitor = new Capacitor
+    power_in_a_capacitor.capacitance = 100nF +/- 20%
+    power_in_a_capacitor.package = "C0402"
+    _power_in_a.hv ~> power_in_a_capacitor ~> _power_in_a.lv
+    # Upstream leaves _power_in_a.lv unconnected, which floats the cap's
+    # ground pad. VINA needs no external tie to VIN (TI SLVS916 Rev G on).
+    _power_in_a.lv ~ power_in.lv
+    _power_in_a.hv ~> _sync.line
+
+    # --- Feedback Divider ---
+    assert feedback_divider.current within 1uA to 100uA
+    feedback_divider.chain.resistors[0].package = "R0402"
+    feedback_divider.chain.resistors[1].package = "R0402"
+
+    # --- Inductor ---
+    inductor = new Inductor
+    _inductor_1.line ~> inductor ~> _inductor_2.line
+    assert inductor.inductance within 0.8uH to 1.8uH
+    inductor.package = "SMD4x4mm"
+
+    trait has_single_electric_reference<ground_only = True>
+
+    # --- Package connections ---
+    power_in.hv ~> package.VIN
+    power_in.lv ~> package.PGND
+    power_in.lv ~> package.GND
+    power_out.hv ~> package.VOUT
+    feedback_divider.ref_out.hv ~> package.FB
+    enable.line ~> package.EN
+    _sync.line ~> package.PS_SYNC
+    _power_good.line ~> package.PG
+    _inductor_1.line ~> package.L1
+    _inductor_2.line ~> package.L2
+    _power_in_a.hv ~> package.VINA

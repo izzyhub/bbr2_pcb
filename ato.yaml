@@ -1,8 +1,7 @@
 requires-atopile: 0.15.7
 
 # Upstream components API (*.atopileapi.com) is unreachable (July 2026).
-# Parts are served by the local stand-in: run `python tools/parts_server.py`
-# in another terminal before `ato build`. See docs/DESIGN.md.
+# python tools/build_board.py starts the local parts service and runs checks.
 services:
   components:
     url: http://127.0.0.1:8747
@@ -33,46 +32,46 @@ builds:
 dependencies:
 - type: file
   identifier: atopile/buttons
-  path: ..\atopile-packages\packages\buttons
+  path: ../atopile-packages/packages/buttons
 - type: file
   identifier: atopile/espressif-esp32-s3
-  path: ..\atopile-packages\packages\espressif-esp32-s3
+  path: ../atopile-packages/packages/espressif-esp32-s3
 - type: file
   identifier: atopile/ti-bq25185
-  path: ..\atopile-packages\packages\ti-bq25185
+  path: ../atopile-packages/packages/ti-bq25185
 - type: file
   identifier: atopile/maxim-max17048
-  path: ..\atopile-packages\packages\maxim-max17048
+  path: ../atopile-packages/packages/maxim-max17048
 - type: file
   identifier: atopile/ti-tps63020
-  path: ..\atopile-packages\packages\ti-tps63020
+  path: ../atopile-packages/packages/ti-tps63020
 - type: file
   identifier: atopile/st-lsm6ds3tr-c
-  path: ..\atopile-packages\packages\st-lsm6ds3tr-c
+  path: ../atopile-packages/packages/st-lsm6ds3tr-c
 - type: file
   identifier: atopile/microphones
-  path: ..\atopile-packages\packages\microphones
+  path: ../atopile-packages/packages/microphones
 - type: file
   identifier: atopile/usb-connectors
-  path: ..\atopile-packages\packages\usb-connectors
+  path: ../atopile-packages/packages/usb-connectors
 - type: file
   identifier: atopile/batteries
-  path: ..\atopile-packages\packages\batteries
+  path: ../atopile-packages/packages/batteries
 - type: file
   identifier: atopile/indicator-leds
-  path: ..\atopile-packages\packages\indicator-leds
+  path: ../atopile-packages/packages/indicator-leds
 - type: file
   identifier: atopile/sparkfun-qwiic
-  path: ..\atopile-packages\packages\sparkfun-qwiic
+  path: ../atopile-packages/packages/sparkfun-qwiic
 - type: file
   identifier: atopile/diodes-inc-74lvc1t45dw-7
-  path: ..\atopile-packages\packages\diodes-inc-74lvc1t45dw-7
+  path: ../atopile-packages/packages/diodes-inc-74lvc1t45dw-7
 - type: file
   identifier: atopile/opsco-sk6805-ec20
-  path: ..\atopile-packages\packages\opsco-sk6805-ec20
+  path: ../atopile-packages/packages/opsco-sk6805-ec20
 - type: file
   identifier: atopile/mounting-holes
-  path: ..\atopile-packages\packages\mounting-holes
+  path: ../atopile-packages/packages/mounting-holes
 - type: file
   identifier: atopile/testpoints
-  path: ..\atopile-packages\packages\testpoints
+  path: ../atopile-packages/packages/testpoints

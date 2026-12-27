@@ -170,12 +170,18 @@ def decode_capacitor(mfr: str, pn: str) -> tuple[str, float, float, float] | Non
 
 # Hand-curated parts the decoders can't reach (Murata caps, inductors, gap fills)
 CURATED: list[Part] = [
-    # 634k 0402 1% for the BQ25185 ISET (charge current ~473mA)
+    # 634k 0402 1% general stock. BQ25185 ISET uses 604 ohms on this board.
     Part(270588, "UNI-ROYAL", "0402WGF6343TCE", "resistor", "R0402", "0402",
          634e3, 0.01, description="634kOhm 0402 1%"),
     # 11.3k 0402 1%: 5V feedback divider bottom leg (pairs with 102k top)
     Part(25851, "UNI-ROYAL", "0402WGF1132TCE", "resistor", "R0402", "0402",
          11.3e3, 0.01, description="11.3kOhm 0402 1%"),
+    # 220R 0402 1%: servo PWM series resistors
+    Part(25091, "UNI-ROYAL", "0402WGF2200TCE", "resistor", "R0402", "0402",
+         220.0, 0.01, description="220Ohm 0402 1%"),
+    # 33R 0402 1%: amp I2S source terminations
+    Part(25105, "UNI-ROYAL", "0402WGF330JTCE", "resistor", "R0402", "0402",
+         33.0, 0.01, description="33Ohm 0402 1%"),
     # Murata caps
     Part(71687, "Murata", "GRM155R71A104KA01D", "capacitor", "C0402", "0402",
          100e-9, 0.10, {"max_voltage": 10.0}, "100nF 10V X7R 0402"),

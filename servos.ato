@@ -1,7 +1,9 @@
 #pragma experiment("FOR_LOOP")
+#pragma experiment("BRIDGE_CONNECT")
 
 import ElectricPower
 import ElectricLogic
+import Resistor
 
 from "parts/BOOMELE_2_54_1_3P/BOOMELE_2_54_1_3P.ato" import BOOMELE_2_54_1_3P_package
 
@@ -10,6 +12,10 @@ module ServoPort:
     """
     Standard 3-pin hobby servo header: 1 = GND, 2 = +5V, 3 = pwm.
     Plug servos in with the dark wire toward pin 1.
+
+    The signal pin goes through a 220R series resistor: it limits the
+    current if a servo is plugged in reversed (GPIO shorted to the servo's
+    ground) and damps whatever the servo lead couples back into the MCU pin.
     """
 
     power = new ElectricPower
@@ -18,8 +24,12 @@ module ServoPort:
     header = new BOOMELE_2_54_1_3P_package
     header.1 ~ power.lv
     header.2 ~ power.hv
-    header.3 ~ pwm.line
     pwm.reference ~ power
+
+    series_resistor = new Resistor
+    series_resistor.resistance = 220ohm +/- 5%
+    series_resistor.package = "0402"
+    pwm.line ~> series_resistor ~> header.3
 
 
 module ServoBank:

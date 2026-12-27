@@ -34,12 +34,19 @@ electronics on the PCB (use a ready-made 5 V receiver module), motor H-bridges
 ```mermaid
 flowchart LR
     subgraph power [Power]
-        USBC[USB-C 5V] -->|schottky| CHG[BQ25185 charger + power path]
-        QI[AUX 5V in / Qi receiver] -->|schottky| CHG
-        BATT[1S LiPo JST-PH] --- CHG
+        USBC[USB-C 5V] -->|P-FET OR| CHG[BQ25185 charger + power path]
+        QI[AUX 5V in / Qi receiver] -->|P-FET OR| CHG
+        BATT[Protected 1S pack] ---|U6, reverse-polarity FETs and F4| CHG
+        BATT -->|Separate fuse and UVLO| BOOST[Switched 5 V boost in body]
+        BOOST --> LIMIT[Current limiter with fault shutdown]
+        LIMIT -->|TP3 and TP4| MOTION[Servo and LED rail]
+        SW[SW4 on] -->|TP5 enable| BOOST
+        SW -->|Inhibit charge| CHG
+        NTC[Cell NTC] ---|TP1 and TP2| CHG
         CHG -->|VSYS| BB1[TPS63020 → 3V3]
-        CHG -->|VSYS| BB2[TPS63020 → 5V servo rail]
-        GAUGE[MAX17048 fuel gauge]
+        CHG -->|VSYS| BB2[TPS63020 → 5V audio]
+        BATT -->|U6 and F4 to VDD| GAUGE[MAX17048 fuel gauge]
+        BB1 -->|I2C and alert pull-ups| GAUGE
     end
 
     subgraph brain [ESP32-S3-WROOM-1-N16R8]
@@ -56,7 +63,9 @@ flowchart LR
     MCU -->|I2C| QWIIC[Qwiic port]
     MCU -->|UART1| GROVE2[Grove port: mmWave / aux]
     MCU -->|PWM x6| SERVOS[Servo headers]
-    BB2 --> SERVOS
+    BB2 --> AMP
+    MOTION --> SERVOS
+    MOTION --> LEDS
     MCU -->|level shift| LEDS[SK6805 x2 + LED string JST]
 ```
 
@@ -65,12 +74,12 @@ flowchart LR
 | Function | Part | Why |
 |---|---|---|
 | MCU | ESP32-S3-WROOM-1-N16R8 | The exact flash/PSRAM combo needed for ESP-SR wakeword models; octal PSRAM. atopile first-party package with boot/reset circuitry built in. |
-| Charger | TI BQ25185 | 1S linear charger **with power path** — droid runs while charging, and the system doesn't brown out on a dead battery. 3–18 V input tolerates cheap Qi modules. |
-| Fuel gauge | MAX17048 | Battery % over I2C so the droid can complain when hungry. Powered from 3V3 (keeps its I2C pull-ups at 3.3 V), senses the cell directly. |
+| Charger | TI BQ25185 | 1S linear charger with power path. Charge with SW4 off. Use a regulated 5 V USB or Qi input. |
+| Fuel gauge | MAX17048 | VDD senses the fused cell continuously. The I²C and alert pull-ups use switched 3.3 V. |
 | 3V3 rail | TPS63020 buck-boost | Full battery range (2.7–4.2 V) → stable 3.3 V for MCU/camera/mic even at low battery. ~2 A capable. |
-| 5V servo rail | TPS63020 buck-boost | Boosts 1S to a real 5 V so SG90/FS90R servos have torque even at low battery (stock builds run them at battery voltage and get sluggish). |
-| Mic | TDK ICS-43434 | 24-bit I2S output, works directly with ESP-SR; in the atopile `microphones` package. |
-| Amp | MAX98357A (LCSC C910544) | The classic I2S class-D amp; no MCLK needed, runs on the 5 V rail (~3 W into 4 Ω). Local part (not in registry). |
+| 5V servo rail | External protected boost | Feed TP3 and TP4 from a body-mounted converter. U9 powers audio only. |
+| Mic | TDK ICS-43434 | 24-bit I2S output, works directly with ESP-SR. Local copy of the atopile `microphones` part with a 0.6 mm sound hole (TDK minimum is 0.5 mm). Bottom-port: it goes on the back of the board so the hole faces the dome grille. |
+| Amp | MAX98357A (LCSC C910544) | The classic I2S class-D amp; no MCLK needed, runs on the 5 V rail (~3 W into 4 Ω). Local part (not in registry). BCLK/LRCLK/DIN have 33 Ω source terminations at the ESP32 end — the lines are ~80 mm long. |
 | IMU | LSM6DS3TR-C | Cheap 6-axis accel+gyro, interrupt-driven wake on motion/pickup/shake. First-party package. |
 | Vision | Grove Vision AI V2 (in v1, mounted at the dome eye) | Himax WiseEye2 NPU runs person/cat detection on-module; ESP32 just polls results over I2C (SSCMA protocol, addr 0x62). Plugs into the Grove I2C port; its OV5647 camera is on a CSI ribbon, so the little camera puck sits behind the printed eye aperture while the module body mounts wherever convenient. |
 | mmWave | LD2410-class (external) | UART presence sensing through the Grove UART port. Optional. |
@@ -80,23 +89,172 @@ flowchart LR
 
 ## Power design
 
-Power tree: `USB-C / AUX 5V → (schottky OR) → BQ25185 IN`; `BQ25185 SYS (VSYS)` feeds
-both TPS63020 converters; battery hangs on `BQ25185 BAT`.
+### Operating modes
 
-- **Charge current**: 450–550 mA (ISET). Matches the USB connector's 500 mA fuse and
-  is a safe rate for ≥1000 mAh cells. The Qi path is typically 5 W modules — also fine.
-- **Battery NTC**: most hobby packs are 2-wire, so TS is planted with a fixed 10 k
-  resistor (always "25 °C"). If you ever use a pack with a thermistor, swap it in.
-- **3V3 rail** (~0.7 A worst case): ESP32-S3 Wi-Fi bursts ~350 mA + Grove Vision AI V2
-  ~160 mA + mic/IMU/gauge crumbs.
-- **5V rail** (bursty): two drive servos + dome servo (FS90R stall ≈ 0.7 A each),
-  amp peaks ~0.7 A, LED string ~0.15 A, mmWave ~0.1 A. Worst-case theoretical ~3 A
-  exceeds the TPS63020's ~2–2.5 A boost capability — mitigated with bulk
-  electrolytics (2×100 µF) on the rail and firmware that doesn't slam all servos
-  while shouting at full volume. **Upgrade path** if v1 browns out: dedicated
-  TPS61088 boost or an external BEC for the servo rail.
-- **Battery**: a quality 1S pack ≥1000 mAh (or a 18650 holder in the shell). Worst
-  case draw from the cell is ~4 A transient — use a cell rated for it.
+![Front-side wiring map for the remote NTC, 5 V servo input and enable wire](power-harness.svg)
+
+**SW4 off** grounds EN and U7 /CE. USB-C or Qi can charge the cell.
+Both onboard regulators and the external servo boost must be off. The
+ESP32 cannot report live charging status while its 3.3 V rail is off.
+
+**SW4 on** drives EN, TP5 and U7 /CE from VSYS. U7 still supplies SYS
+but charging is inhibited. This keeps the direct pack load out of charge
+termination. R7 and R26 pull the common node low between switch positions.
+R19 and R20 are 10 kΩ status pull-ups per the [BQ25185 pin table](https://www.ti.com/lit/ds/symlink/bq25185.pdf).
+USB CC1 and CC2 each have an independent 5.1 kΩ pull-down.
+
+### Fuel gauge and charger bypass
+
+The [MAX17048 pin table and VCELL register](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17048-MAX17049.pdf)
+specify U10 pin 3 (VDD) as the voltage input. Both pins 2 and 3 connect
+to the cell after F4. C32 provides 100 nF at VDD and C31 adds 1 µF.
+R15–R17 keep ALRT, SCL and SDA in the ESP32 logic domain. The gauge
+remains powered with SW4 off. The ESP32 cannot read it in that state.
+Use a battery simulator with USB and Qi disconnected. With SW4 on, compare
+VCELL against a meter at U10 VDD at two different simulated cell voltages.
+Check the 3.3 V rail stays off with SW4 off.
+
+C14 (BAT), C15 (IN) and C16 (SYS) use 10 µF 25 V 0805 capacitors.
+Confirm effective capacitance above 1 µF under bias, temperature and
+tolerance per the [BQ25185 capacitor guidance](https://www.ti.com/lit/ds/symlink/bq25185.pdf).
+Check SYS transients and charger temperature during bench qualification.
+
+### Temperature and charging
+
+R6 = 604 Ω programs about 497 mA nominal. R8 = 18 kΩ selects a 500 mA
+input limit and 4.20 V battery regulation. Use a compatible protected 1S
+pack. Confirm its specified charging current and temperature limits.
+
+R21 has been removed. Fit an **external** [SEMITEC 103AT-2](https://www.semitec-global.com/products/thermistor_at/)
+or equivalent 10 kΩ at 25 °C, B25/85 = 3435 K sensor across TP1 and TP2.
+Use an insulated sensor in thermal contact with the cell, strain-relieved
+at both ends, away from the coil and converter. Do not solder to the cell,
+pierce its wrap or put the sensor under clamping pressure. An integrated
+pack NTC is preferable if the curve and return connection match. Never
+parallel the two sensors or add a fixed shunt. The PCB BOM excludes
+off-board items. See [harness BOM](harness.csv).
+
+U7 suspends charging outside its TS voltage window. At 38 µA the typical
+0.115 V and 1.0075 V thresholds correspond to about 3.03 kΩ and 26.5 kΩ.
+The simple beta model gives approximately 60 °C and 2 °C. **This does
+not enforce a 45 °C maximum.** If the pack requires a narrower range,
+use independent charge-temperature protection matching its limits or
+revise the charger before charging. Check actual limits over component
+tolerances with the sensor manufacturer's resistance table. TS also
+serves as manual reset. Keep its pair away from PWM and switch nodes.
+
+### Power budget and body harness
+
+At a loaded 3.3 V and an assumed 90% conversion efficiency, excluding
+harness losses, the design estimates are as follows.
+
+| Branch | Simultaneous load assumption | Battery current |
+|---|---|---:|
+| U6 logic and audio | 0.70 A at 3.3 V plus 0.70 A at 5 V | 1.96 A |
+| Body boost | 3 × 0.70 A stalled plus 0.15 A lights at 5 V | 3.79 A |
+| Pack | Both branches | 5.74 A |
+
+At 3.0 V and 85% efficiency the same estimates become 2.28 A and
+4.41 A. Treat both as stress cases. Aim for a protected pack rated at
+least 8 A continuous including its protection board, leads and connector.
+Measure the actual stall current before connecting more than three servos.
+Use a high-current pack connector and split the harness in the body.
+Protect each positive lead near the split. Run the logic pair to U6 and
+the second pair directly to the body boost. Use a dedicated 5 V return
+from TP4 to that boost. Account for shared ground paths when measuring
+return currents. Never feed raw battery voltage or a second 5 V source
+into the servo headers. Keep the board-side and external 5 V outputs separate.
+
+The [JST PH](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf) logic
+connector is rated 2 A with AWG 24. U7 BAT to SYS is rated 3.125 A DC.
+Use a protected logic branch and limit audio at low voltage. For example,
+at 3.0 V and 85% efficiency a 1.5 A input budget with 0.7 A on 3.3 V
+leaves about 0.30 A on the audio rail. If more is required, upgrade U6,
+its harness and protection or offload audio. Do not rely on F4 alone.
+
+A [Pololu U3V70F5](https://www.pololu.com/product/2891) is a candidate
+for bench testing. Verify 2.25 A output at minimum loaded pack voltage
+and enclosure temperature. Require true shutdown, cell-appropriate
+undervoltage lockout and a separate current-limited 5 V output with fault
+shutdown upstream of TP3. The raw boost input is unsuitable for the PH
+connector. TP5 is a VSYS-level enable signal only. Require fail-low
+behavior with the cable disconnected. The Pololu has a 100 kΩ enable
+pull-up. Add a 4.7 kΩ pull-down at its enable input. With the 1 kΩ in
+series with TP5 that divides the high level to 0.82 × VSYS. Verify low and
+high levels, no backfeed and shutdown leakage before attaching the pack.
+A [TPS2595 series eFuse](https://www.ti.com/product/TPS2595) with latch-off
+is a candidate for the external protection stage. Start with a nominal
+2.7 A output limit for bench evaluation and check tolerance, motor startup,
+wire ratings and overload response. These are external requirements.
+The board contains neither the body boost nor its protection circuitry.
+
+### Input OR-ing and reverse-battery protection
+
+USB and the aux input are OR-ed by two cross-coupled AO3401A P-FETs
+(`orfet_usb`, `orfet_aux`) instead of schottky diodes. Each FET's gate sits
+on the other input, held low by 10 kΩ when that input is absent. With one
+source present its FET is on at about 45 mΩ and the other blocks back-feed.
+With both present both FETs are off and their body diodes share the load at
+about 0.7 V drop, so charging is slower in that case. U7 needs roughly
+4.55 V at IN to charge at full rate near 4.2 V and disables termination
+below that, which is why the diode drop had to go. The AO3401A gate limit is
+±12 V: keep the aux input at or below 12 V even though U7 itself takes 18 V.
+
+Two more AO3401A in parallel (`reverse_fets`) sit in the positive battery
+lead between U6 and F4, drain toward the connector and gate on ground. A
+reversed pack leaves them off. They add at most about 45 mΩ at 3.0 V.
+Still check pack polarity before plugging in.
+
+### Fusing
+
+F1 uses an 0805 package. F2 through F4 use the
+[BHFUSE 1812 series](https://datasheet.lcsc.com/datasheet/pdf/5d64a96d2854b34a986411c86a560ca3.pdf?productCode=C883139).
+R1 max is the maximum resistance under the specified recovery conditions.
+
+| Fuse | Part (LCSC) | Hold / trip | R1 max | Circuit |
+|---|---|---|---|---|
+| `fuse_batt` | BSMD1812-400-16V (C47263807) | 4 A / 8 A | 25 mΩ | The cell — the only source that can deliver tens of amps into a fault. Charger BAT and gauge VDD and CELL are both downstream, so nothing bypasses it. |
+| `fuse_aux` | BSMD1812-110-16V (C883148) | 1.1 A / 2.2 A | 250 mΩ | Aux 5 V / Qi input wiring and `orfet_aux`. |
+| `fuse_3v3_ext` | BSMD1812-050-15V (C883139) | 500 mA / 1 A | 1.4 Ω | Grove I2C, Grove UART and Qwiic. |
+
+The USB leg keeps the 500 mA PTC that ships inside the `usb-connectors` package.
+
+Rail split, and why it is not one fuse per rail:
+
+- `power_5v` (unfused) feeds **only the audio amp**, so no fuse resistance lands in
+  series with the amp's supply — it already sits at the far end of the 5 V trunk.
+- `power_5v_servo` enters at TP3 after external protection. C12 and C13
+  provide 200 µF locally. The former F5 connection to U9 is removed.
+- `power_3v3` (unfused) feeds MCU, mic, IMU and the gauge's digital pull-ups.
+- `power_3v3_ext` (500 mA PTC) feeds the three expansion connectors.
+
+### Fuse coordination review
+
+- F1 sits at its 500 mA hold rating at nominal full input. Check hot hold
+  current and voltage drop through F1 and `orfet_usb` at minimum USB voltage.
+- F3 is upstream of `orfet_aux`. Verify Qi receiver fault limiting. A 1.1 A hold PTC may never trip on a current-limited receiver.
+- F2 serves about 260 mA of external loads. Its 150 mΩ is the minimum.
+  At 1.4 Ω the drop is 364 mV, leaving 2.94 V before wiring losses. Test inrush and a branch fault
+  with a current-limited fixture while monitoring the ESP32 rail.
+- F4 cannot protect the PH harness from sustained overload at 2–4 A.
+  Select pack-side protection for the actual wire, connector and cell.
+- F5 was a 4 A hold / 8 A trip PTC. It could remain below trip during
+  converter current limiting. The body harness now requires active protection.
+
+### Bring-up before connecting a real pack
+
+1. Check polarity, continuity and isolation between TP3 and U9 output.
+   Inspect the completed harness for pinched wires through the entire dome sweep.
+2. With a battery simulator and current-limited input, verify SW4 off permits
+   charging with a 10 kΩ simulator on TP1–TP2. Substitute 33 kΩ, 2.55 kΩ
+   and open circuit separately. Verify actual charge current stops and
+   recovers at room-temperature resistance. Check the pack-specific limits.
+3. Verify SW4 on inhibits charging and enables both local rails. Test TP5
+   disconnected, connected and off. Verify no servo voltage when off.
+4. With current-limited supplies and electronic loads, test startup, sag,
+   stall pulses, overcurrent shutdown and recovery. Check logic and servo
+   return currents, connector heating, 3.3 V integrity and audio noise.
+   Verify USB and Qi individually at full charge current in the enclosure.
 
 ## GPIO map (ESP32-S3-WROOM-1, octal PSRAM ⇒ IO35–37 unusable)
 
@@ -122,14 +280,18 @@ I2C bus (0x36 gauge, 0x6A IMU, 0x62 Vision AI V2, Qwiic + Grove external): one b
 | Connector | Type | Pinout |
 |---|---|---|
 | Battery | JST-PH 2p side entry | 1=BAT+, 2=GND (verify your pack before plugging in!) |
+| Remote cell sensor | TP1 / TP2, 0.7 mm holes | TS/MR and ground, nonpolar NTC |
+| Servo and LED input | TP3 / TP4, 1.5 mm holes | +5 V regulated and return |
+| Body boost enable | TP5, 0.7 mm hole | SW4 switched VSYS through 1 kΩ, signal only |
 | Speaker | JST-PH 2p top entry | OUT+ / OUT− (4–8 Ω, ≥2 W recommended) |
 | AUX 5V in (Qi) | JST-PH 2p top entry | 1=GND, 2=+5 V |
 | LED string | JST-PH 3p | 1=GND, 2=DATA (5 V), 3=+5 V |
-| Servos ×6 | 2.54 mm 1×3 | 1=GND, 2=+5 V, 3=SIG (standard servo pigtail) |
+| Servos ×6 | 2.54 mm 1×3 | 1=GND, 2=+5 V, 3=SIG (standard servo pigtail); SIG has a 220 Ω series resistor so a reversed plug cannot short a GPIO |
 | Grove I2C | HY2.0-4P | 1=SCL, 2=SDA, 3=3V3, 4=GND |
 | Grove UART | HY2.0-4P | 1=ESP RX, 2=ESP TX, 3=3V3, 4=GND |
 | Qwiic | JST-SH 4p | standard Qwiic |
 | Debug UART | 2.54 mm 1×3 | 1=GND, 2=TX0, 3=RX0 |
+| Power switch | MSK12C02 slide | pin 2 = pole (EN), pin 3 = VSYS (ON), pin 1 = GND (OFF) — verify ON direction with a meter before labelling the silk |
 
 ## Dome integration (physical plan)
 
@@ -137,12 +299,27 @@ Measured against the BB-R2 Fusion model (dome ≈ 131 mm hemisphere, z 91–192;
 dome-drive servo gear tops out at z ≈ 114; rotation ring at the perimeter):
 
 - **Board location**: horizontal on standoffs above the servo gear, z ≈ 125–145,
-  where there's 120+ mm of clear diameter — target outline ~70×60 mm.
-- **Wire pass-through**: four leads cross the neck from the body (battery,
-  2 drive servos, Qi coil). Dome rotation is servo-limited (~±90°, not
-  continuous), so a service loop through the ring center works — no slip ring.
-  Keep the board's center region clear (offset placement or cutout); size the
-  loop for full sweep +20%, anchor both ends, silicone wire.
+  where the estimate is 120+ mm of clear diameter. The routed board is a
+  92 mm diameter circle centered at (229.5, 110.5) mm. Relative to the
+  center, M3 holes H2, H3 and H4 are at (−35, 20), (0, −40) and
+  (34.64, 20) mm in KiCad coordinates with positive Y down. Use the
+  actual coordinates for standoffs. Check antenna and connector overhangs.
+- **Battery and boost fit**. The Fusion BB-R2 battery placeholder measures
+  about 51 × 14.3 × 56 mm in XYZ. Temporary centered test solids measuring
+  50 × 7.3 × 60 mm and 52 × 9.3 × 62 mm had zero intersection volume with
+  other modeled bodies. A 46 × 12 × 21 mm boost envelope centered at
+  (2, −83, 53) mm also cleared the model. Verify mounts, insulation, leads,
+  swelling clearance, thermal separation and dynamic motion separately.
+- **Alternative 18650 location**. With the original battery replaced, an
+  80 × 24 × 24 mm holder envelope centered at (2, −54, 48) mm cleared
+  the modeled solids and the proposed boost envelope. A protected
+  [KeepPower P1835J](https://www.keeppower.com.cn/products_detail.php?id=677)
+  fits inside this envelope dimensionally. Check holder length, retention,
+  polarity protection, contact ratings and temperature sensing. The cell
+  requires 0–45 °C charging. Do not use the unmodified TS window alone.
+- **Neck wiring** includes the U6 battery pair, NTC pair, servo 5 V pair,
+  TP5 enable, drive servos and Qi input. Anchor a flexible service loop
+  clear of the gear and ring over the full ±90° rotation plus margin.
 - **Camera**: Vision AI V2 camera puck behind the eye aperture (test print done);
   module body near the board, short HY2.0-4P cable to the Grove I2C port.
 - **Mic/speaker/LEDs**: mic under a dome grille opening, speaker firing through
@@ -163,13 +340,12 @@ dome-drive servo gear tops out at z ≈ 114; rotation ring at the perimeter):
 
 ## Open questions / assumptions
 
-1. **Board outline + mounting**: dome placement is decided (see Dome integration);
-   exact outline and standoff positions still need measuring against the dome
-   inner wall at the chosen height. M3 mounting holes for now.
+1. Check the 92 mm assembly against the dome at the chosen height, including
+   standoff clearance, mating connectors, harness bends and moving parts.
 2. **Servo count**: BB-R2 uses 2 drive + 1 dome; 6 headers gives room for arms/
    periscope gimmicks on other droids (BD-1, Chopper are servo-hungrier).
-3. **Layer count**: start layout as 4-layer (cheap at JLC, much easier RF/switcher
-   grounding); drop to 2 only if cost really matters.
+3. The layout uses two copper layers. Validate radio range, regulator ripple
+   and USB operation with the actual stackup and enclosure.
 4. **Wakeword on-device** is the plan; if it's too tight alongside everything else,
    fall back to streaming audio to Home Assistant / a server for wake + STT.
 5. Same JST-PH 2-pin is used for speaker and AUX-in — label silkscreen loudly, or
@@ -181,12 +357,12 @@ The atopile package registry + components API hosts (`*.atopileapi.com`) current
 don't resolve in DNS (upstream migration/outage). This project works around it:
 
 - Dependencies are vendored from a clone of `github.com/atopile/packages` at
-  `D:\pcbs\atopile-packages` and installed with `file://` specs (see `ato.yaml`).
+  `../atopile-packages` using file dependencies (see `ato.yaml`).
 - Local parts (amp, connectors) were created by fetching EasyEDA CAD data directly
   (see `tools/`) instead of `ato create part`.
 - Generic passives (R/C/L) are picked by a **local components-API stand-in**
   (`tools/parts_server.py`) that serves a curated catalog of real JLC-stocked
   jellybean parts harvested from the vendored packages. `ato.yaml` points
-  `services.components.url` at it. Start it before building: see README.
+  `services.components.url` at it. The build wrapper starts the service (see README).
 - When the upstream registry returns, delete the `services:` override and swap
   `file://` deps for registry deps if desired.

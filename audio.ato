@@ -1,4 +1,5 @@
 #pragma experiment("BRIDGE_CONNECT")
+#pragma experiment("FOR_LOOP")
 
 import ElectricPower
 import ElectricLogic
@@ -6,7 +7,7 @@ import I2S
 import Capacitor
 import Resistor
 
-from "atopile/microphones/parts/TDK_InvenSense_ICS_43434/TDK_InvenSense_ICS_43434.ato" import TDK_InvenSense_ICS_43434_package
+from "parts/TDK_ICS_43434_PORT0P6/TDK_ICS_43434_PORT0P6.ato" import TDK_ICS_43434_PORT0P6_package
 from "parts/ADI_MAXIM_MAX98357AETE_T/ADI_MAXIM_MAX98357AETE_T.ato" import ADI_MAXIM_MAX98357AETE_T_package
 from "parts/JST_B2B_PH_K_S_LF__SN/JST_B2B_PH_K_S_LF__SN.ato" import JST_B2B_PH_K_S_LF__SN_package
 
@@ -18,6 +19,9 @@ module MicInput:
     part from the BOM, and leaves the L/R select pin floating).
 
     LR is tied low: the mic drives the LEFT I2S slot.
+
+    The part is a local copy with a 0.6 mm sound hole. It is bottom-port:
+    place it on the BACK of the board so the hole faces the dome grille.
     """
 
     power = new ElectricPower
@@ -27,7 +31,7 @@ module MicInput:
     i2s = new I2S
     """I2S to the MCU (SCK / WS / SD)"""
 
-    mic = new TDK_InvenSense_ICS_43434_package
+    mic = new TDK_ICS_43434_PORT0P6_package
 
     power.hv ~ mic.VDD
     power.lv ~ mic.GND
@@ -79,10 +83,17 @@ module AudioOutput:
     power.lv ~ amp.GND
     power.lv ~ amp.EP
 
-    # I2S
-    i2s.sck.line ~ amp.BCLK
-    i2s.ws.line ~ amp.LRCLK
-    i2s.sd.line ~ amp.DIN
+    # I2S, with 33R source terminations. The three lines run ~80mm across
+    # the board from the MCU; the resistors belong at the MCU end (place
+    # them next to the ESP32 pads, not next to the amp) to damp ringing and
+    # EMI from the 1-3MHz bit clock.
+    i2s_series = new Resistor[3]
+    for r in i2s_series:
+        r.resistance = 33ohm +/- 5%
+        r.package = "0402"
+    i2s.sck.line ~> i2s_series[0] ~> amp.BCLK
+    i2s.ws.line ~> i2s_series[1] ~> amp.LRCLK
+    i2s.sd.line ~> i2s_series[2] ~> amp.DIN
 
     # Mute / shutdown
     mute.line ~ amp.nSD_MODE

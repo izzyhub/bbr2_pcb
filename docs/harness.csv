@@ -1,0 +1,9 @@
+Item,Qty,Connection,Requirement,Candidate,Status
+NTC1,1,TP1 to TP2,Insulated 10 kohm 1% B25/85 3435 K sensor thermally bonded to cell,SEMITEC 103AT-2,Required unless matching sensor is built into pack
+BAT1,1,Protected body split,1S 4.20 V LiPo rated for at least 8 A continuous including protection and leads; verify charge limits and physical fit,2500-3500 mAh target,Unselected
+JPACK,1,Pack to branch split,Polarized connector rated above protected current with matching harness,XT30 pair,Verify wire and mating clearance
+FLOGIC,1,Split to U6 positive,Protect both charge and discharge directions below harness rating; 2 A PH ceiling at AWG 24,Select from time-current curve,Required
+FBOOST,1,Split to boost positive,Coordinate with pack protection and wire rating at minimum loaded voltage and stall,Select from time-current curve,Required
+BOOST1,1,Body supply to output protection,Regulated 5 V true shutdown and pack-appropriate undervoltage cutoff; test at 2.25 A load,Pololu U3V70F5 plus UVLO as required,Unqualified
+REN,1,At BOOST1 enable to ground,4.7 kohm fail-low for candidate with 100 kohm pull-up; TP5 drives enable,4.7 kohm 1%,Verify off leakage and disconnected harness
+LIMIT1,1,BOOST1 output to TP3 and TP4,Current limiting and fault shutdown with inrush control; evaluate 2.7 A nominal,TPS2595 latch-off circuit,Requires external implementation and test
